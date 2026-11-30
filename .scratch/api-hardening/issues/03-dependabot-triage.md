@@ -37,6 +37,8 @@ Branch: shared with vps-migration 02 and api-hardening 01/02
   | `body-parser` 2.3.0 | high | tidak (lewat CLI `shadcn`) | `chore/deps` langkah 1 (pindahkan `shadcn` ke devDependencies), lalu `npm audit fix`. |
   | `systeminformation` 5.33.15 | high | tidak (lewat CLI `shadcn`) | Sama seperti di atas. |
   | `follow-redirects` 1.16.1 | high | tidak (lewat `axios` di web) | `npm audit fix` tanpa `--force` (1.16.2). Hanya dipakai adapter Node milik axios, bukan di browser. |
+  | `effect` 3.21.0 *(baru, 30 Nov)* | high (GHSA-7589-6fvf-x4pw) | **ya**, lewat `prisma` CLI → `@prisma/config` | Tidak bisa diperbaiki tanpa breaking: `@prisma/config` 6.19.3 mengunci `effect` tepat 3.21.0. Tidak terpapar: ReDoS di `Schema.TemplateLiteral`, hanya jalan saat `migrate` dijalankan dengan tangan; proses API (`@prisma/client`) tidak memakainya. Hilang saat naik Prisma 7, sama seperti `deepmerge-ts`. |
+  | `fast-uri` 3.1.8 / 4.2.2 *(dicatat 30 Nov)* | moderate + low (GHSA-w74x-v6f9-j3xg, GHSA-wjr9-j795-jxcr, GHSA-xhq7-xmqj-769h, GHSA-333x-w4r6-6crp) | **ya**, lewat `fastify` (`@fastify/ajv-compiler`, `fast-json-stringify`) | Di bawah ambang critical/high tiket ini, tapi runtime. Perbaikan non-breaking, lockfile saja (3.1.9 / 4.2.3+) → ikut `chore/deps` 15–21 Des. Paparan kecil: tidak ada route yang memakai `schema:` Fastify (validasi lewat Zod), jadi ajv tidak memvalidasi URI dari request. |
 
   **`zod`, alasan dan paparan.** Advisory: array besar membuat Zod menumpuk satu issue per
   elemen yang gagal sampai kehabisan memori. `.max()` saja tidak menghentikannya (Zod 3 tetap
@@ -62,3 +64,12 @@ Branch: shared with vps-migration 02 and api-hardening 01/02
     `npm audit fix --force` tidak dijalankan.
   - `npm run typecheck -w @waregos/api` lulus. Image API dibangun dari branch ini (stack
     rehearsal, nama proyek terpisah) dan uji asap di Dockerfile lolos; `/health` 200.
+
+- 2026-11-30 (agent): cek delta sebelum VM-12. API alert Dependabot tidak bisa diakses dari
+  sesi ini, jadi dipakai `npm audit --package-lock-only` pada `main` f5de19d (sumber yang sama,
+  GitHub Advisory DB). Critical/high baru di luar tabel 17 Nov: hanya `effect` (runtime lewat
+  Prisma CLI, tidak terpapar, baris ditambahkan). `fast-uri` (moderate/low, runtime lewat
+  Fastify) ikut dicatat. Bukan runtime API, cukup untuk `chore/deps`: `hono` dan
+  `@hono/node-server` (lewat `shadcn` → MCP SDK), `minimatch` (lewat `shadcn` → `ts-morph`),
+  `esbuild` (low, dev server `tsx`), advisory `next` tambahan (sudah tertutup target ≥ 16.4.6).
+  Tidak ada perubahan dependensi. **Gerbang VM-12: lulus.**
