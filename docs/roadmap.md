@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-11-25. Owner: Raditya. Update this file when a stage finishes.
+Last updated: 2026-11-30. Owner: Raditya. Update this file when a stage finishes.
 
 ## Where we are
 
@@ -14,8 +14,8 @@ Last updated: 2026-11-25. Owner: Raditya. Update this file when a stage finishes
 - Work happens on branch `chore/vps-migration`; tickets in `.scratch/vps-migration/`.
 - Deploy stack, backups and client IP decided 2026-11-13 (ADR 0006, 0007, 0008). Tickets: `.scratch/vps-migration/` and `.scratch/api-hardening/` (cutover gate).
 - Code PRs are merged to `main` per phase; production only runs images built from `main`.
-- Done so far: freeze dump (VM-01, 2026-11-15), Compose stack (VM-04, 2026-11-16), image build workflow (VM-03) and `TRUST_PROXY_CIDRS` (VM-02) plus `.scratch/api-hardening/` 01–03 (2026-11-17, merged to `main` in PR #12 and #13; first image `waregos-api:d7da86a…` built). On 2026-11-24: backup job (VM-05) closed after a run against the real R2 test bucket, cloud accounts (VM-09: R2 production bucket with lock, healthchecks.io checks, tunnel, public GHCR packages) closed, and the last VM-03 check (pull from the VPS without logging in) verified. On 2026-11-25: restore drill script and runbook (VM-06) closed after a drill against the R2 test bucket with the production `age` key passed.
-- Next action: The agent: VM-07 (disk check script). Raditya: VM-08 (local rehearsal, after VM-07), then VM-10 (VPS stack up, infra chat) and VM-10b (dummy rehearsal on the VPS).
+- Done so far: freeze dump (VM-01, 2026-11-15), Compose stack (VM-04, 2026-11-16), image build workflow (VM-03) and `TRUST_PROXY_CIDRS` (VM-02) plus `.scratch/api-hardening/` 01–03 (2026-11-17, merged to `main` in PR #12 and #13; first image `waregos-api:d7da86a…` built). On 2026-11-24: backup job (VM-05) closed after a run against the real R2 test bucket, cloud accounts (VM-09: R2 production bucket with lock, healthchecks.io checks, tunnel, public GHCR packages) closed, and the last VM-03 check (pull from the VPS without logging in) verified. On 2026-11-25: restore drill script and runbook (VM-06) closed after a drill against the R2 test bucket with the production `age` key passed. On 2026-11-30: local rehearsal of the stack on the laptop (VM-08) passed and closed.
+- Next action: Raditya: VM-10 (VPS stack up, infra chat), then VM-10b (dummy rehearsal on the VPS).
 - Stage 5 left: VM-07 (daily disk check) and VM-13 (backups live on the VPS, after the freeze dump is restored there in VM-11): install the backup and disk-check timers, at least 4 consecutive 6-hourly runs green in healthchecks.io, one deliberate failure that raises the alarm, then the **remaining cutover gate**: a restore drill from a **production** R2 object, row counts matching the VPS.
 
 ## Stages
