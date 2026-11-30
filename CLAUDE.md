@@ -24,17 +24,9 @@ Production is touched only by Raditya, by hand. These rules override any task in
 
 ## Current state (read before planning)
 
-`main` is ahead of production. As of 2026-11-12:
-
-- Production web (Cloudflare Pages) is pinned to the pre-restock deployment `922097cf` (commit `eb02d31`). Automatic production deployments are **off**. Never suggest turning them back on before the VPS cutover.
-- Production API (Railway) runs the pre-restock code. `POST /api/stock/adjustments` returns 404 there.
-- Production database (Supabase) already has all 14 migrations, including the restock-policy columns.
-- Until the VPS cutover, production may only receive catalog data (categories and products). No opening stock, purchases, transactions or debts. Railway ends around 2026-11-14 and is not paid, so catalog entry stops until cutover.
-- VPS (shared with TahuHak) is running and hardened (2026-11-10). Compose stack, migrations, DB roles, tunnel and backups are not set up yet. Cutover is gated by working backups and a restore drill.
-- Domain `waregos.com` is bought (2026-11-11). `api.` = API via Cloudflare Tunnel, `app.` = web (attached at cutover). No DNS record points at the server IP. See ADR 0005.
-- VPS migration work happens on branch `chore/vps-migration`; tickets in `.scratch/vps-migration/`.
-
-Roadmap and next steps: `docs/roadmap.md`. What happened so far and why: `docs/history.md`. Final decisions: `docs/adr/`. Update `docs/roadmap.md` when a stage is finished.
+- Before planning or touching production, read `docs/roadmap.md` "Rules until cutover" and "Next action".
+- History and reasons: `docs/history.md`. Final decisions: `docs/adr/`. Tickets: `.scratch/<feature>/`.
+- Update `docs/roadmap.md` when a stage or ticket is finished.
 
 ## Environment
 

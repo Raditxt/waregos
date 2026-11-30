@@ -156,3 +156,11 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
   2. The laptop has no `dc` alias; take the local stack down with `docker compose -p waregos down`.
   3. The R2 secret and admin password are now read with `Read-Host -AsSecureString` so they do not show on screen.
   4. Docker cannot reliably mount the key file from the Google Drive drive; use a copy of the key on local disk.
+
+## 2026-11-30: Local rehearsal (VM-08, passed)
+
+- Raditya ran `deploy/compose.yaml` on the laptop with the API and backup images built from `main` (`f8002b6`), pulled from GHCR.
+- Restore of the freeze dump: one expected error. `migrate`: 14 found, no pending. API healthy; admin login from the local web OK (18 products).
+- Backup to the R2 test bucket: `waregos-20261130-083617Z.dump.age` (43,864 bytes, 109 TOC lines), test check green.
+- `deploy/README.md` fixed for what differed: images from GHCR by default, a laptop-only port override kept outside the repo, login needs the freeze dump (no seed), and `dc down -v` to clean up. Run `\password` one per paste: pasting several lines makes the next line the password, and it only shows up later as `P1000` in `migrate`.
+- Next: VM-10 (VPS stack up, infra chat), then VM-10b.
