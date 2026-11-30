@@ -24,9 +24,9 @@ Production is touched only by Raditya, by hand. These rules override any task in
 
 ## Current state (read before planning)
 
-- Status and next steps: always `docs/roadmap.md` ("Next action").
-- History and reasons: `docs/history.md`.
-- Tickets: `.scratch/<feature>/`.
+- Before planning or touching production, read `docs/roadmap.md` "Rules until cutover" and "Next action".
+- History and reasons: `docs/history.md`. Final decisions: `docs/adr/`. Tickets: `.scratch/<feature>/`.
+- Update `docs/roadmap.md` when a stage or ticket is finished.
 
 ## Environment
 
