@@ -1,0 +1,18 @@
+# Cek disk host harian (ADR 0006). Dipicu waregos-diskcheck.timer.
+# Pasang: lihat deploy/README.md bagian "Cek disk".
+[Unit]
+Description=Cek pemakaian disk host Waregos
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/srv/waregos/diskcheck.env
+ExecStart=/bin/sh /srv/waregos/repo/deploy/systemd/waregos-diskcheck.sh
+TimeoutStartSec=2min
+# Cukup df + curl: tidak perlu root, tidak perlu grup docker.
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
