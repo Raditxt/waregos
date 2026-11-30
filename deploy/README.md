@@ -43,6 +43,11 @@ dc exec db psql -U postgres -d waregos   # lalu:
 # Isinya harus sama persis dengan .env.
 ```
 
+**Jalankan `\password` satu per paste** (berlaku di VPS dan laptop): paste satu baris, isi dan ulangi
+password-nya, baru lanjut ke baris berikutnya. Kalau beberapa baris di-paste sekaligus, baris
+berikutnya terbaca sebagai password. Gejalanya: restore tetap jalan (socket lokal tanpa password),
+tapi `migrate` gagal dengan `P1000`. Perbaikannya: ulangi ketiga `\password`.
+
 Lalu salah satu:
 
 - **Data dari dump** (tiket 11): restore **sebagai `waregos_owner`**, bukan `postgres`.
@@ -150,12 +155,43 @@ Subnetnya `10.89.10.0/24`. Kalau subnet diubah, `TRUST_PROXY_CIDRS` ikut diubah.
 
 ## Uji di laptop
 
-Pakai `deploy/.env.local` (tidak di-commit) dan image API yang dibangun lokal.
+Pakai `deploy/.env.local` (tidak di-commit) dan image yang dibangun dari `main` di GHCR.
+Paketnya publik, jadi tidak perlu `docker login`.
+
+### Override port (khusus laptop)
+
+`compose.yaml` sengaja tidak membuka port (ADR 0008). Supaya web lokal bisa login, buka port API
+lewat file terpisah **di luar repo**, `$HOME\waregos-laptop.yaml`:
+
+```yaml
+services:
+  api:
+    ports: ["127.0.0.1:3001:3001"]
+```
+
+- Web lokal (`npm run dev --workspace apps/web`) memanggil `http://localhost:3001/api`, yaitu default
+  `NEXT_PUBLIC_API_URL`. Matikan dulu API dev kalau sedang memakai port 3001.
+- Isi `CORS_ORIGINS=http://localhost:3000` di `.env.local`.
+- **Jangan pernah dipakai di VPS** (ADR 0008).
+
+### Menyalakan stack
+
 Di PowerShell, dari root repo:
 
 ```powershell
-function dc { docker compose -f deploy/compose.yaml --env-file deploy/.env.local @args }
+function dc { docker compose -f deploy/compose.yaml -f $HOME\waregos-laptop.yaml --env-file deploy/.env.local @args }
+$sha = git rev-parse origin/main   # setelah git fetch; workflow `images` untuk commit ini harus sudah hijau
+docker pull "ghcr.io/raditxt/waregos-api:$sha"
+docker pull "ghcr.io/raditxt/waregos-backup:$sha"
+# di .env.local: API_IMAGE_TAG=<sha penuh>
+dc up -d db
+```
+
+Alternatif, build lokal (misalnya untuk menguji perubahan yang belum di `main`):
+
+```powershell
 docker build -f apps/api/Dockerfile -t ghcr.io/raditxt/waregos-api:local .
+docker build -f deploy/backup/Dockerfile --build-arg POSTGRES_TAG=$(Get-Content deploy/postgres-tag) -t ghcr.io/raditxt/waregos-backup:local deploy/backup
 # di .env.local: API_IMAGE_TAG=local
 dc up -d db
 ```
@@ -165,6 +201,9 @@ ke fungsi PowerShell dan perintahnya menggantung. Salin file ke container dengan
 lalu jalankan dengan `-f` (bootstrap) atau path file di container (restore).
 
 Bootstrap role dan password sama seperti bagian "Pertama kali", dengan path `deploy/sql/bootstrap-roles.sql`.
+
+Login lokal butuh user, jadi restore freeze dump. Database hasil `migrate` saja tidak punya akun,
+karena seed tidak dijalankan.
 
 Restore dump yang sudah didekripsi, **sebagai `waregos_owner`**:
 
@@ -178,15 +217,27 @@ dc --profile ops run --rm migrate   # harus: no pending migrations
 dc up -d api
 ```
 
-`api` tidak punya port di host. Cek dengan `dc ps` (status `healthy`).
+Cek dengan `dc ps` (status `api` harus `healthy`). Lalu jalankan web lokal dan login di
+`http://localhost:3000`:
+
+```powershell
+npm run dev --workspace apps/web
+```
 
 ### Backup di laptop
 
-Build image backup lokal (tag `local`, sama dengan `API_IMAGE_TAG=local`), lalu isi variabel
-"Backup" di `.env.local` dengan **bucket R2 uji** dan **check healthchecks uji** (tiket 09):
+Image backup memakai tag yang sama dengan API (`API_IMAGE_TAG`). Isi variabel "Backup" di
+`.env.local` dengan **bucket R2 uji** dan **check healthchecks uji** (tiket 09):
 
 ```powershell
-docker build -f deploy/backup/Dockerfile --build-arg POSTGRES_TAG=$(Get-Content deploy/postgres-tag) -t ghcr.io/raditxt/waregos-backup:local deploy/backup
 dc --profile ops run --rm --no-deps backup
+```
+
+### Beres-beres
+
+Hentikan web lokal (Ctrl+C), lalu hapus container, network, dan volume database:
+
+```powershell
+dc down -v   # -v: hapus volume berisi salinan data produksi. Khusus laptop, jangan di VPS.
 ```
 
