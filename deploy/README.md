@@ -12,13 +12,14 @@ Semua langkah di sini dijalankan Raditya dengan tangan. Tidak ada deploy otomati
 | `sql/bootstrap-roles.sql` | Role `waregos_owner`, `waregos_app`, `waregos_backup`, tanpa password |
 | `postgres-tag` | Tag image Postgres untuk base image backup. Harus sama dengan `POSTGRES_TAG` di `.env` |
 | `backup/` | Image dan skrip job backup (ADR 0007) |
-| `systemd/` | Timer host yang menjalankan backup tiap 6 jam |
+| `systemd/` | Timer host: backup tiap 6 jam, cek disk harian |
 
 ## Tata letak di VPS
 
 ```
 /srv/waregos/
   .env        # rahasia, chmod 600, dari deploy/.env.example
+  diskcheck.env  # HC_DISK_URL saja, chmod 600 (bagian "Cek disk")
   repo/       # clone read-only, di-checkout ke SHA yang sama dengan API_IMAGE_TAG
 ```
 
@@ -93,6 +94,39 @@ Postgres): `docs/restore-drill.md`, dijalankan di laptop.
 Naik versi minor Postgres: backup manual dulu, ubah `deploy/postgres-tag` lewat commit (image
 backup ikut dibangun ulang), lalu samakan `POSTGRES_TAG` di `.env` dan `dc up -d db`. Log tiap
 backup mencatat versi `pg_dump` dan server, jadi selisihnya terlihat.
+
+## Cek disk (ADR 0006)
+
+Timer systemd harian menjalankan `systemd/waregos-diskcheck.sh` di host (bukan container): cek
+`/` dan `/var/lib/docker` (sekali saja kalau satu filesystem). Di atas 80% → ping `/fail` ke check
+`waregos-disk` di healthchecks.io dengan angkanya; selain itu ping sukses. Service jalan sebagai
+user dinamis tanpa root dan tanpa grup docker. Memori dan swap belum dicek.
+
+URL ping disimpan terpisah dari `.env`, karena systemd tidak membaca format `.env` Compose:
+
+```sh
+sudo install -m 0600 /dev/null /srv/waregos/diskcheck.env
+sudo nano /srv/waregos/diskcheck.env   # isi: HC_DISK_URL=https://hc-ping.com/<uuid>  (tanpa / di akhir)
+```
+
+Pasang timer (sekali):
+
+```sh
+sudo install -m 0644 repo/deploy/systemd/waregos-diskcheck.service repo/deploy/systemd/waregos-diskcheck.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl start waregos-diskcheck.service   # run pertama; cek dashboard healthchecks hijau
+journalctl -u waregos-diskcheck.service -n 20    # "OK <= 80%: / <n>% (...)"
+sudo systemctl enable --now waregos-diskcheck.timer
+systemctl list-timers waregos-diskcheck.timer
+```
+
+Uji jalur alarm sekali (harus ada email dari healthchecks), lalu kembalikan:
+
+```sh
+sudo systemd-run --wait --pipe -p DynamicUser=yes -p EnvironmentFile=/srv/waregos/diskcheck.env \
+  -E DISK_THRESHOLD=1 /bin/sh /srv/waregos/repo/deploy/systemd/waregos-diskcheck.sh
+sudo systemctl start waregos-diskcheck.service   # ping sukses lagi, check kembali hijau
+```
 
 ## Rollback
 

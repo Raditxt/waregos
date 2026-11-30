@@ -1,0 +1,12 @@
+# Harian (ADR 0006). Check `waregos-disk` di healthchecks.io: period 1 hari, grace 6 jam.
+# Persistent: run yang terlewat (VPS mati) dikejar saat menyala.
+[Unit]
+Description=Jadwal cek disk host Waregos harian
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=30min
+
+[Install]
+WantedBy=timers.target
