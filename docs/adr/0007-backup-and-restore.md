@@ -1,6 +1,6 @@
 # 7. Backups and restore drills on the VPS
 
-Status: accepted (2026-11-13). Settles the backup details left open in ADR 0005 and the roadmap.
+Status: accepted (2026-11-13). The "provider snapshots as an extra layer" line is superseded by the ADR 0005 revision of 2026-12-02. Settles the backup details left open in ADR 0005 and the roadmap.
 
 ## Context
 
@@ -19,7 +19,7 @@ With Postgres on one VPS (ADR 0005), losing the server without a working backup 
 - The plaintext dump exists **only in a tmpfs inside the container**, never on disk.
 - Before encryption, `pg_restore --list` runs on the plaintext dump, and the job checks that `users` and `_prisma_migrations` table data are present (same checks as `db-backup.yml`).
 - The dump is encrypted with `age` to the **existing recipient** used by `db-backup.yml`, whose private key has already passed a restore drill.
-- The encrypted file is uploaded to Cloudflare R2 and then removed. **No local copy on the VPS**; the provider's snapshots are only an extra layer.
+- The encrypted file is uploaded to Cloudflare R2 and then removed. **No local copy on the VPS**. *(Superseded 2026-12-02, ADR 0005 revision: no provider snapshots are bought; R2 backups are the only backup.)* ~~The provider's snapshots are only an extra layer.~~
 
 ### Keys
 
