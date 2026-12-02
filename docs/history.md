@@ -164,3 +164,14 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - Backup to the R2 test bucket: `waregos-20261130-083617Z.dump.age` (43,864 bytes, 109 TOC lines), test check green.
 - `deploy/README.md` fixed for what differed: images from GHCR by default, a laptop-only port override kept outside the repo, login needs the freeze dump (no seed), and `dc down -v` to clean up. Run `\password` one per paste: pasting several lines makes the next line the password, and it only shows up later as `P1000` in `migrate`.
 - Next: VM-10 (VPS stack up, infra chat), then VM-10b.
+
+## 2026-12-02: new host, December plan
+
+- **Biznet NEO Lite MS 4.2 is not renewed.** The renewal price went up and the term ends 2026-12-09. TahuHak will not use the Waregos server, so the 4 GB size (chosen for two projects) is no longer needed. Only hardening had been done there; no Waregos data was on it.
+- **Production moves to Nevacloud Nevalite 1GB** (Jakarta, Rp48.000/month Pay as You Go, 1 vCPU, 1 GB RAM, 20 GB NVMe, Ubuntu 24.04 LTS), bought today with SSH key-only login. Reason: cost. It stays on 24.04 (no upgrade to 26.04). Swap 2 GB during hardening. ADR 0005 revised; ADR 0006 memory limits lowered to targets (`db` 384 MB, `api` 256 MB, `cloudflared` 64 MB), to be verified with `docker stats` in VM-10. If memory sits above 70%, upgrade to Nevalite 2GB rather than squeezing limits.
+- **Rejected:** a PC at home (no machine), Render/Neon for the shop (cold starts at the POS), Oracle Always Free (limits cut before, capacity uncertain), provider panels such as Coolify/aaPanel (RAM and public ports), provider automatic snapshots (backups already go to R2; +20% cost forever).
+- **Demo** on Render free + Neon free with dummy data, fully separate from the shop, after cutover. Cold starts are fine there.
+- Subdomains unchanged: `app.`, `api.`, root/`www.` (product website), `demo.`.
+- **Scope:** QRIS (manual and Midtrans) leaves v1. Box/pcs packaging and tiered pricing come into v1 (grilling first). Rule: MAJOR items (security, system flow, CRUD) before go-live, MINOR may wait until January. When something slips the dates move; backups, the alarm and the restore drill are never cut. If packaging slips, tiered pricing moves to January; feature freeze stays on 24 Dec.
+- **Sales:** product website on `waregos.com`, Fastwork/Fiverr listing at the start of January, first client only after the parallel run passes (about 12 Jan).
+- Plan: daily schedule in `docs/roadmap.md` (cutover 11 Dec, freeze 24 Dec, parallel run from 29 Dec). VM tickets updated for the 1 GB host (memory baseline and disk check in VM-10; VM-13 is backups + alarm, then the production drill; VM-15 to January). New tickets in `.scratch/v1-polish/`, `.scratch/kemasan-harga/`, `.scratch/jualan/` and `.scratch/ci-readiness/` 02.

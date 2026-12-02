@@ -4,8 +4,10 @@ Status: ready-for-human
 Type: task
 Blocked by: 10, 06
 Stage: 2 (gate before ticket 11)
+Schedule: 2026-12-06
 Estimate: 1.5 h
 ADR: 0006, 0007
+Host: Nevacloud Nevalite 1GB (1 vCPU, 1 GB RAM + 2 GB swap, 20 GB NVMe), Waregos only. ADR 0005 revision 2026-12-02.
 
 ## Why
 
@@ -22,5 +24,7 @@ The full backup round trip is proven on the real server before real data lands t
 
 - [ ] Backup → restore → row counts match.
 - [ ] Throwaway database removed; the production database is still empty.
+- [ ] Peak memory during the backup run noted (`docker stats` while `backup` runs; `free -m` for swap). If the host swaps hard, note it for the upgrade rule.
 
 ## Comments
+- 2026-12-02: jalan di host baru (Nevalite 1GB). Tambah catatan memori puncak saat backup.
