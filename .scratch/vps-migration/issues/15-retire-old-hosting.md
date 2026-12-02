@@ -4,9 +4,12 @@ Status: ready-for-human
 Type: task
 Blocked by: 14, plus a few stable days after cutover
 Stage: 7
+Schedule: January 2027
 ADR: 0005, 0007
 
 ## Steps
+
+Not to be confused with the Biznet VPS: that term simply ends on 2026-12-09 and is not renewed (ADR 0005 revision 2026-12-02); there is nothing to migrate off it.
 
 1. Disable `db-backup.yml` (Supabase); keep the last artifact until it expires.
 2. Remove `pull-latest-backup.ps1`'s GitHub-artifact path if ticket 06 kept it.
@@ -19,3 +22,4 @@ ADR: 0005, 0007
 - [ ] Roadmap stage 7 marked done.
 
 ## Comments
+- 2026-12-02: dijadwalkan Januari 2027.

@@ -4,7 +4,9 @@ Status: ready-for-human
 Type: task
 Blocked by: 11, 02, `.scratch/api-hardening/` 03
 Stage: 4
+Schedule: 2026-12-08
 ADR: 0006, 0008
+Host: Nevacloud Nevalite 1GB (1 vCPU, 1 GB RAM + 2 GB swap, 20 GB NVMe), Waregos only. ADR 0005 revision 2026-12-02.
 
 ## Steps
 
@@ -19,5 +21,7 @@ ADR: 0006, 0008
 
 - [ ] All steps pass; results in `docs/history.md`.
 - [ ] Production runs an image built from `main`.
+- [ ] Memory with the full stack up (`db`, `api`, `cloudflared`) added to the ticket 10 baseline: `docker stats --no-stream` and `free -m`.
 
 ## Comments
+- 2026-12-02: jalan di host baru (Nevalite 1GB). Tambah baseline memori dengan stack lengkap.

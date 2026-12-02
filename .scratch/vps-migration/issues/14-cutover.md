@@ -2,9 +2,11 @@
 
 Status: ready-for-human
 Type: task
-Blocked by: 12, 13, 07 (disk check live), `.scratch/api-hardening/` 01 and 02
-Stage: 6 (8–14 Dec 2026)
+Blocked by: 12, 13, 10 (disk check live), `.scratch/api-hardening/` 01 and 02
+Stage: 6
+Schedule: 2026-12-11 (moves later if 13 slips; 13 is never cut)
 ADR: 0005, 0006
+Host: Nevacloud Nevalite 1GB (1 vCPU, 1 GB RAM + 2 GB swap, 20 GB NVMe), Waregos only. ADR 0005 revision 2026-12-02.
 
 ## Steps
 
@@ -22,3 +24,4 @@ As in `docs/roadmap.md` stage 6:
 - [ ] Roadmap and `CLAUDE.md` "Current state" updated.
 
 ## Comments
+- 2026-12-02: dijadwalkan 11 Des di host Nevalite 1GB. Gerbang: restore drill dari R2 produksi (tiket 13).

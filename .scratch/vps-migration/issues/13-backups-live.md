@@ -4,23 +4,28 @@ Status: ready-for-human
 Type: task
 Blocked by: 11, 06
 Stage: 5 (**cutover gate**)
+Schedule: 2026-12-09 (backup + alarm), 2026-12-10 (restore drill)
 ADR: 0007
+Host: Nevacloud Nevalite 1GB (1 vCPU, 1 GB RAM + 2 GB swap, 20 GB NVMe), Waregos only. ADR 0005 revision 2026-12-02.
 
 ## Steps
+
+Order: backups and the alarm first (9 Dec), then the restore drill from production R2 (10 Dec). The drill is the cutover gate. The disk check moved to ticket 10.
 
 1. Install `waregos-backup.timer`, enable, `systemctl list-timers`.
 2. Manual run once; check the object in R2 and the success ping.
 3. Let the timer run: **at least 4 consecutive scheduled runs (about 24 h)**, all on time in healthchecks.io.
 4. Prove the alarm: make one run fail on purpose (e.g. wrong backup password for one run, or force `/fail`) → the **email** notification arrives (email only; Telegram was dropped in VM-09). Restore the setting and confirm the next run is green.
-5. Disk check, following `deploy/README.md` section "Cek disk": create `/srv/waregos/diskcheck.env` (mode 0600, `HC_DISK_URL`), install the diskcheck service and timer units, and do a first run until the check is green. Then enable `waregos-diskcheck.timer`, `systemctl list-timers`. Finally, test the alarm once with `DISK_THRESHOLD=1` until the healthchecks.io email arrives, and do a normal run until the check is green again.
+5. Confirm the disk check from ticket 10 is still green in healthchecks.io.
 6. Restore drill on the laptop from a **production** R2 object (runbook from ticket 06).
 
 ## Acceptance
 
 - [ ] ≥ 4 consecutive scheduled runs succeeded.
 - [ ] Deliberate failure produced an email notification.
-- [ ] Disk check: `/srv/waregos/diskcheck.env` is 0600 with `HC_DISK_URL`, first run green, `DISK_THRESHOLD=1` produced the healthchecks.io email, and the normal run after it is green again.
+- [ ] Disk check (installed in ticket 10) still green.
 - [ ] Drill passed: row counts match the VPS, migrations 14/14, API logs in.
 - [ ] Drill recorded in `docs/history.md`; roadmap stage 5 marked done.
 
 ## Comments
+- 2026-12-02: cek disk dipindah ke tiket 10. Urutan: backup + alarm (9 Des), lalu restore drill dari R2 produksi (10 Des) = gerbang cutover. Backup, alarm dan restore drill tidak pernah dipotong; kalau molor, tanggal cutover yang digeser.

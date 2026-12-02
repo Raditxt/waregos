@@ -4,7 +4,9 @@ Status: ready-for-human
 Type: task
 Blocked by: 01, 10, 10b
 Stage: 3
+Schedule: 2026-12-07
 ADR: 0006
+Host: Nevacloud Nevalite 1GB (1 vCPU, 1 GB RAM + 2 GB swap, 20 GB NVMe), Waregos only. ADR 0005 revision 2026-12-02.
 
 ## Steps
 
@@ -25,3 +27,4 @@ ADR: 0006
   menerima **tepat satu** error, `schema "public" already exists`; error lain berarti
   restore gagal. Bootstrap role wajib `GRANT CREATE ON SCHEMA public TO waregos_owner`,
   kalau tidak restore sebagai `waregos_owner` gagal membuat tabel.
+- 2026-12-02: jalan di host baru (Nevalite 1GB).
