@@ -14,8 +14,8 @@ Last updated: 2026-12-02. Owner: Raditya. Update this file when a stage finishes
 - Deploy stack, backups and client IP decided 2026-11-13 (ADR 0006, 0007, 0008). Tickets: `.scratch/vps-migration/` and `.scratch/api-hardening/` (cutover gate).
 - Code PRs are merged to `main` per phase; production only runs images built from `main`.
 - Done so far: freeze dump (VM-01, 2026-11-15), Compose stack (VM-04, 2026-11-16), image build workflow (VM-03) and `TRUST_PROXY_CIDRS` (VM-02) plus `.scratch/api-hardening/` 01–03 (2026-11-17, merged to `main` in PR #12 and #13; first image `waregos-api:d7da86a…` built). On 2026-11-24: backup job (VM-05) closed after a run against the real R2 test bucket, cloud accounts (VM-09: R2 production bucket with lock, healthchecks.io checks, tunnel, public GHCR packages) closed, and the last VM-03 check (pull from the VPS without logging in) verified. On 2026-11-25: restore drill script and runbook (VM-06) closed after a drill against the R2 test bucket with the production `age` key passed. On 2026-11-30: local rehearsal of the stack on the laptop (VM-08) passed and closed.
-- Next action: Raditya: VM-10 (VPS stack up, infra chat), then VM-10b (dummy rehearsal on the VPS).
-- Stage 5 left: VM-07 (daily disk check) is resolved: script and systemd units are in the repo; its timer is installed on the VPS in VM-13. What remains is VM-13 (backups live on the VPS, after the freeze dump is restored there in VM-11): install the backup and disk-check timers, at least 4 consecutive 6-hourly runs green in healthchecks.io, one deliberate failure that raises the alarm, then the **remaining cutover gate**: a restore drill from a **production** R2 object, row counts matching the VPS.
+- Next action: Raditya: **3 Dec** hardening of the Nevalite server (swap 2 GB included), then **4 Dec** the stack ready to pull (1 GB memory limits in `deploy/compose.yaml`, merge `images.yml`), then VM-10 on 5 Dec. Follow the December schedule below.
+- Stage 5 left: VM-07 (daily disk check) is resolved in the repo; its timer is installed on the VPS in VM-10 (moved there 2026-12-02). VM-13 (after the freeze dump is restored in VM-11): backup timer, at least 4 consecutive 6-hourly runs green in healthchecks.io, one deliberate failure that raises the alarm (9 Dec), then the **remaining cutover gate**: a restore drill from a **production** R2 object, row counts matching the VPS (10 Dec).
 
 ## Scope rule (2026-12-02)
 
@@ -104,6 +104,10 @@ Last updated: 2026-12-02. Owner: Raditya. Update this file when a stage finishes
 - Production gets catalog data only. Prefix any test product with `TEST `.
 - Daily backup workflow and UptimeRobot stay on.
 - If something wrong lands in production, note what and when. Do not "fix" it with a counter-entry; it is cleaned up with SQL later.
+- Production is the **Nevalite 1GB** server only (ADR 0005, revision 2026-12-02). The Biznet VPS is not renewed and gets no Waregos data; nothing else runs on the Nevalite server.
+- Cutover (VM-14) waits for the production restore drill (VM-13). If anything slips, move the dates; never skip backups, the alarm or the drill.
+- The demo (Render + Neon) is built only after cutover, with dummy data, and shares nothing with production.
+- No QRIS work in v1. Packaging and tiered pricing are v1 scope (17–21 Dec); feature freeze is 24 Dec.
 
 ## `chore/deps` (after cutover, one step at a time)
 
