@@ -1,10 +1,10 @@
 # 6. Deploy stack on the VPS
 
-Status: accepted (2026-11-13). Builds on ADR 0005. Backups are in ADR 0007, client IP in ADR 0008.
+Status: accepted (2026-11-13), memory limits and sharing superseded 2026-12-02 (ADR 0005 revision: 1 GB host, Waregos only). Builds on ADR 0005. Backups are in ADR 0007, client IP in ADR 0008.
 
 ## Context
 
-ADR 0005 chose a shared VPS with Postgres, the API and `cloudflared` in one Compose project. This ADR fixes how that stack is built, shipped, migrated and rolled back, so that production stays a manual, repeatable step done only by Raditya.
+ADR 0005 chose a shared VPS (since 2026-12-02 a 1 GB VPS for Waregos only) with Postgres, the API and `cloudflared` in one Compose project. This ADR fixes how that stack is built, shipped, migrated and rolled back, so that production stays a manual, repeatable step done only by Raditya.
 
 ## Decision
 
@@ -29,19 +29,23 @@ ADR 0005 chose a shared VPS with Postgres, the API and `cloudflared` in one Comp
 - Compose files live in the repo under `deploy/`. The VPS has a read-only clone (no deploy key) at `/srv/waregos/repo`.
 - **The checkout is always at the same commit as the API image tag** (`git checkout <sha>`), never "latest `main`".
 - Secrets and data live in `/srv/waregos`, outside the checkout. Compose runs with `-f repo/deploy/compose.yaml --env-file .env`.
-- The internal network has a fixed subnet, `10.89.10.0/24`, outside Docker's default pool (`172.17–31`) so it cannot collide with TahuHak's networks. ADR 0008 depends on it.
+- The internal network has a fixed subnet, `10.89.10.0/24`, outside Docker's default pool (`172.17–31`) so it cannot collide with other Docker networks (originally TahuHak's; the host is no longer shared since 2026-12-02, the subnet stays). ADR 0008 depends on it.
 - No `logging:` in Compose: the Docker daemon on the VPS already uses the `local` driver, 10 MB × 3.
 
 ### Memory limits (starting values)
 
+*Superseded 2026-12-02.* The original table was sized for a 4 GB host shared with another project: `db` 768 MB, `api` 384 MB, `cloudflared` 128 MB, `backup` 256 MB.
+
+For the 1 GB Nevalite host (ADR 0005, revision 2026-12-02), the targets are:
+
 | Service | Limit | Notes |
 |---|---|---|
-| `db` | 768 MB | settings above |
-| `api` | 384 MB | `--max-old-space-size=256` |
-| `cloudflared` | 128 MB | |
-| `backup` | 256 MB | runs only during a backup |
+| `db` | 384 MB | `shared_buffers` and `max_connections` lowered to fit (set in the stack session before VM-10) |
+| `api` | 256 MB | `--max-old-space-size` lowered below the limit |
+| `cloudflared` | 64 MB | |
+| `backup` | 256 MB | runs only during a backup, 4 times a day; covered by swap |
 
-The upgrade rule from the roadmap applies (memory steadily above 70% or regular swap use means a bigger plan, not tighter limits).
+These are **targets, verified with `docker stats` in VM-10** (baseline) and again under real use. Upgrade rule: memory steadily above 70% or regular swap use means moving to Nevalite 2GB, not tighter limits.
 
 ### Database roles
 
