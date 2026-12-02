@@ -14,7 +14,7 @@ Last updated: 2026-12-02. Owner: Raditya. Update this file when a stage finishes
 - Deploy stack, backups and client IP decided 2026-11-13 (ADR 0006, 0007, 0008). Tickets: `.scratch/vps-migration/` and `.scratch/api-hardening/` (cutover gate).
 - Code PRs are merged to `main` per phase; production only runs images built from `main`.
 - Done so far: freeze dump (VM-01, 2026-11-15), Compose stack (VM-04, 2026-11-16), image build workflow (VM-03) and `TRUST_PROXY_CIDRS` (VM-02) plus `.scratch/api-hardening/` 01–03 (2026-11-17, merged to `main` in PR #12 and #13; first image `waregos-api:d7da86a…` built). On 2026-11-24: backup job (VM-05) closed after a run against the real R2 test bucket, cloud accounts (VM-09: R2 production bucket with lock, healthchecks.io checks, tunnel, public GHCR packages) closed, and the last VM-03 check (pull from the VPS without logging in) verified. On 2026-11-25: restore drill script and runbook (VM-06) closed after a drill against the R2 test bucket with the production `age` key passed. On 2026-11-30: local rehearsal of the stack on the laptop (VM-08) passed and closed.
-- Next action: Raditya: **3 Dec** hardening of the Nevalite server (swap 2 GB included), then **4 Dec** the stack ready to pull (1 GB memory limits in `deploy/compose.yaml`, merge `images.yml`), then VM-10 on 5 Dec. Follow the December schedule below.
+- Next action: Raditya: **3 Dec** hardening of the Nevalite server (swap 2 GB included), then **4 Dec** the stack ready to pull (VM-10a: 1 GB memory limits in `deploy/compose.yaml`, make sure the `images.yml` workflow is green on `main` and the latest API image is in GHCR), then VM-10 on 5 Dec. Follow the December schedule below.
 - Stage 5 left: VM-07 (daily disk check) is resolved in the repo; its timer is installed on the VPS in VM-10 (moved there 2026-12-02). VM-13 (after the freeze dump is restored in VM-11): backup timer, at least 4 consecutive 6-hourly runs green in healthchecks.io, one deliberate failure that raises the alarm (9 Dec), then the **remaining cutover gate**: a restore drill from a **production** R2 object, row counts matching the VPS (10 Dec).
 
 ## Scope rule (2026-12-02)
@@ -30,7 +30,7 @@ Last updated: 2026-12-02. Owner: Raditya. Update this file when a stage finishes
 |---|---|---|
 | 2 Dec | Buy Nevalite 1GB (**done**) + this docs session | ADR 0005 revision |
 | 3 Dec | Server hardening (non-root user, key-only SSH, firewall, unattended upgrades, swap 2 GB, Docker) | — |
-| 4 Dec | Stack ready to pull: memory limits for 1 GB in `deploy/compose.yaml` + merge `images.yml` | ADR 0006 |
+| 4 Dec | Stack ready to pull: 1 GB memory limits in `deploy/compose.yaml` (`db` 384 MB with `shared_buffers=96MB`, `api` 256 MB, `cloudflared` 64 MB, `backup` 128 MB; total about 830 MB, final numbers from `docker stats`); make sure the `images.yml` workflow is green on `main` and the latest API image is in GHCR | VM-10a |
 | 5 Dec | Stack up on the VPS, memory baseline, disk check installed | VM-10 |
 | 6 Dec | Dummy rehearsal on the VPS | VM-10b |
 | 7 Dec | Restore the freeze dump | VM-11 |

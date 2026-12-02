@@ -40,12 +40,12 @@ For the 1 GB Nevalite host (ADR 0005, revision 2026-12-02), the targets are:
 
 | Service | Limit | Notes |
 |---|---|---|
-| `db` | 384 MB | `shared_buffers` and `max_connections` lowered to fit (set in the stack session before VM-10) |
+| `db` | 384 MB | `shared_buffers=96MB`; `max_connections` lowered if needed (VM-10a, 4 Dec) |
 | `api` | 256 MB | `--max-old-space-size` lowered below the limit |
 | `cloudflared` | 64 MB | |
-| `backup` | 256 MB | runs only during a backup, 4 times a day; covered by swap |
+| `backup` | 128 MB | runs only during a backup, 4 times a day; the tmpfs dump counts toward it |
 
-These are **targets, verified with `docker stats` in VM-10** (baseline) and again under real use. Upgrade rule: memory steadily above 70% or regular swap use means moving to Nevalite 2GB, not tighter limits.
+Total of all limits about 830 MB. These are **targets, verified with `docker stats` in VM-10** (baseline) and again under real use. Upgrade rule: memory steadily above 70% or regular swap use means moving to Nevalite 2GB, not tighter limits.
 
 ### Database roles
 
