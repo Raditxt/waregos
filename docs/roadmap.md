@@ -40,15 +40,15 @@ Last updated: 2026-12-02. Owner: Raditya. Update this file when a stage finishes
 | 11 Dec | Cutover | VM-14 |
 | 12 Dec | Web error pages and states (404, 403, API down) | `.scratch/v1-polish/` 01 |
 | 13 Dec | Slow product save | G1-01 |
-| 14 Dec | Friendlier CRUD + hide QRIS from POS | G1-05, `.scratch/v1-polish/` 02 |
-| 15 Dec | CSP headers (`apps/web/public/_headers`) | — |
-| 16 Dec | `chore/deps` (validated locally: typecheck + build) | see below |
+| 14 Dec | Starts with **grilling G1-05 (about 1 h)** before any code, then friendlier CRUD + hide QRIS from POS | G1-05, `.scratch/v1-polish/` 02 |
+| 15 Dec | CSP headers (`apps/web/public/_headers`): Report-Only, check the console, then enforce | `.scratch/v1-polish/` 04 |
+| 16 Dec | `chore/deps` (validated locally: typecheck + build) | `.scratch/v1-polish/` 05 |
 | 17 Dec | Grilling: packaging (box/pcs) → ADR | `.scratch/kemasan-harga/` 01 |
 | 18–19 Dec | Build packaging | from 01 |
 | 20 Dec | Grilling: tiered pricing → ADR | `.scratch/kemasan-harga/` 02 |
 | 21 Dec | Build tiered pricing | from 02 |
 | 22 Dec | Write-off loss report | `.scratch/v1-polish/` 03 |
-| 23 Dec | Theme + shop identity | G1-03, G1-04 |
+| 23 Dec | Starts with **grilling G1-03/04 (about 1 h)**, then theme + shop identity | G1-03, G1-04 |
 | 24 Dec | Product website · **FEATURE FREEZE** | `.scratch/jualan/` 01 |
 | 25 Dec | Demo on Render + Neon | `.scratch/jualan/` 02 |
 | 26 Dec | Cashier account for Ibu + user guide | — |
