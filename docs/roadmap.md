@@ -1,56 +1,102 @@
 # Roadmap
 
-Last updated: 2026-11-30. Owner: Raditya. Update this file when a stage finishes.
+Last updated: 2026-12-02. Owner: Raditya. Update this file when a stage finishes.
 
 ## Where we are
 
 - Restock policy (M1) is finished, tested locally and merged to `main` (`38117c5`, 2026-11-02).
 - Production database (Supabase) has all 14 migrations. Production API (Railway) and web (Cloudflare Pages) still run the pre-restock code; web auto-deploy is off.
-- VPS (Biznet Gio NEO Lite MS 4.2, Ubuntu 24.04, shared with TahuHak) is running since 2026-11-09. Hardening finished 2026-11-10 (stage 2, first half). Compose stack, migrations, DB roles, tunnel and backups are not done yet.
+- **Host changed on 2026-12-02** (ADR 0005, revision 2026-12-02): the Biznet NEO Lite MS 4.2 is not renewed (price went up, term ends 2026-12-09) and TahuHak does not use the Waregos server. Production moves to **Nevacloud Nevalite 1GB** (Jakarta, Rp48.000/month Pay as You Go, Ubuntu 24.04 LTS, 1 vCPU, 1 GB RAM, 20 GB NVMe), bought 2026-12-02 with SSH key-only login. Nothing was running on the Biznet VPS yet beyond hardening, so nothing moves off it.
 - Domain `waregos.com` bought 2026-11-11 at Cloudflare Registrar. Subdomains and the no-DNS-to-IP rule are in ADR 0005.
 - Railway's credit ends around **2026-11-14** and will **not** be paid. Catalog entry stops until cutover. Data stays in Supabase and the daily backup keeps running.
 - Cutover is gated by working R2 backups and a passed restore drill (stage 5), not by the domain.
-- Target: v1 done mid-January 2027, at about 5 hours of work per week. Migration tickets add up to about 25 h to cutover, so cutover moved to 8–14 Dec and stage 8 was squeezed (PM review 2026-11-13). Real hours are evaluated at the end of the sprint, **22 Nov**.
-- Work happens on branch `chore/vps-migration`; tickets in `.scratch/vps-migration/`.
+- Target: v1 done when the parallel run passes, around 2027-01-12. December runs on the daily schedule below (one date = one session).
 - Deploy stack, backups and client IP decided 2026-11-13 (ADR 0006, 0007, 0008). Tickets: `.scratch/vps-migration/` and `.scratch/api-hardening/` (cutover gate).
 - Code PRs are merged to `main` per phase; production only runs images built from `main`.
 - Done so far: freeze dump (VM-01, 2026-11-15), Compose stack (VM-04, 2026-11-16), image build workflow (VM-03) and `TRUST_PROXY_CIDRS` (VM-02) plus `.scratch/api-hardening/` 01–03 (2026-11-17, merged to `main` in PR #12 and #13; first image `waregos-api:d7da86a…` built). On 2026-11-24: backup job (VM-05) closed after a run against the real R2 test bucket, cloud accounts (VM-09: R2 production bucket with lock, healthchecks.io checks, tunnel, public GHCR packages) closed, and the last VM-03 check (pull from the VPS without logging in) verified. On 2026-11-25: restore drill script and runbook (VM-06) closed after a drill against the R2 test bucket with the production `age` key passed. On 2026-11-30: local rehearsal of the stack on the laptop (VM-08) passed and closed.
 - Next action: Raditya: VM-10 (VPS stack up, infra chat), then VM-10b (dummy rehearsal on the VPS).
 - Stage 5 left: VM-07 (daily disk check) is resolved: script and systemd units are in the repo; its timer is installed on the VPS in VM-13. What remains is VM-13 (backups live on the VPS, after the freeze dump is restored there in VM-11): install the backup and disk-check timers, at least 4 consecutive 6-hourly runs green in healthchecks.io, one deliberate failure that raises the alarm, then the **remaining cutover gate**: a restore drill from a **production** R2 object, row counts matching the VPS.
 
-## Stages
+## Scope rule (2026-12-02)
 
-| # | Stage | Contents | Target | Status |
-|---|---|---|---|---|
-| A | Catalog entry | Categories and products in production (name, unit, barcode, sell price, estimated buy price, min stock). No opening stock, expiry, purchases, transactions or debts | until Railway stops (~2026-11-14), resumes after cutover | in progress |
-| B | Try new features | Opening stock, stock and cost corrections, expiry layers, on the laptop only | any time | open |
-| 1 | Buy VPS and domain | Biznet MS 4.2, Ubuntu 24.04 LTS (plain), SSH key login, neutral hostname; one `.com` domain for Waregos with DNS on Cloudflare | 2026-11-09/11 | done |
-| 2 | Server setup | Hardening (non-root user, key-only SSH, firewall, unattended upgrades, swap 2 GB) — done 2026-11-10; Docker; `/srv/waregos` with Compose: Postgres (internal network only), API, `cloudflared`; memory limits per container; small Postgres settings; 14 migrations; roles (owner, `waregos_app`, read-only backup) | 17–23 Nov | in progress |
-| 3 | Move data | Freeze dump of `public` from Supabase (session pooler) right after Railway stops, `age`-encrypted; restore to the VPS as `waregos_owner`, compare row counts per table | dump 14–15 Nov, restore 17–23 Nov | open |
-| 4 | API live | `api.waregos.com` through the tunnel, `/health`, smoke tests, `scripts/security-suite.ps1`, client-IP and rate-limit retest behind the tunnel (spoofed XFF must get 429 on attempt 6) | 17–23 Nov | open |
-| 5 | Backups | Every 6 h (host systemd timer), `age`-encrypted, offsite to Cloudflare R2 with 30-day bucket lock, healthchecks.io alarm (email), restore drill on the laptop. Daily disk check. **Gate for cutover** (ADR 0007). Done: backup job (VM-05), drill runbook tested on the R2 test bucket (VM-06), disk check script and systemd units in the repo (VM-07). Left: timers installed on the VPS, backups live and production drill (VM-13) | 24–30 Nov | in progress |
-| 6 | Cutover | Gated by stage 5, `.scratch/api-hardening/` and the ADR 0008 port/network verification. Attach `app.waregos.com` to Cloudflare Pages, set `NEXT_PUBLIC_API_URL` and `CORS_ORIGINS` (`https://app.waregos.com`, keep `https://waregos.pages.dev` until stable), re-enable Cloudflare production auto-deploy, retry deployment `38117c5`, smoke test, move UptimeRobot | 8–14 Dec | open |
-| 7 | Retire old hosting | Disable `db-backup.yml` for Supabase, stop Railway, delete the Supabase project after the VPS has been stable for a few days | ~1 week after cutover | open |
-| 8 | Go-live prep | **Required:** cashier account for the shop with a strong password (plus a POS test on the cashier's real device); `docs/panduan-darurat.md`; panduan pengguna Admin dan Kasir (dengan screenshot, setelah G1-03/G1-05); CI (typecheck + build) and branch protection on `main`. **If time allows, otherwise after v1:** `docs/disaster-recovery.md` (the restore-drill runbook covers restores until then), CSP headers (`apps/web/public/_headers`), `chore/deps`, `.gitattributes` normalization, `LICENSE` | 15–21 Dec | open |
-| 9 | Cutover day | Count physical stock, record **opening stock** (Saldo Awal) with expiry per batch | 22–28 Dec | open |
-| 10 | Parallel run | System and paper notebook side by side for 1–2 weeks, reconcile via daily closing | 29 Dec–11 Jan (may stretch over Christmas/New Year) | open |
+- **MAJOR** (security, system flow, CRUD) must be done before go-live. **MINOR** may wait until January.
+- When something slips, the **dates** move. Backups, the alarm and the restore drill are never cut.
+- If packaging (17–19 Dec) slips, tiered pricing moves to January. **Feature freeze stays on 24 Dec.**
+- QRIS (manual and Midtrans) is out of v1 scope.
 
-**v1 is done** when the parallel run passes: cash and stock differences are small, and the cashier uses the POS without the notebook. Target: mid-January 2027.
+## December schedule (one date = one session)
+
+| Date | Session | Ticket |
+|---|---|---|
+| 2 Dec | Buy Nevalite 1GB (**done**) + this docs session | ADR 0005 revision |
+| 3 Dec | Server hardening (non-root user, key-only SSH, firewall, unattended upgrades, swap 2 GB, Docker) | — |
+| 4 Dec | Stack ready to pull: memory limits for 1 GB in `deploy/compose.yaml` + merge `images.yml` | ADR 0006 |
+| 5 Dec | Stack up on the VPS, memory baseline, disk check installed | VM-10 |
+| 6 Dec | Dummy rehearsal on the VPS | VM-10b |
+| 7 Dec | Restore the freeze dump | VM-11 |
+| 8 Dec | API live on `api.waregos.com` | VM-12 |
+| 9 Dec | Backups live + alarm proven | VM-13 |
+| 10 Dec | Restore drill from **production** R2 (**cutover gate**) | VM-13 |
+| 11 Dec | Cutover | VM-14 |
+| 12 Dec | Web error pages and states (404, 403, API down) | `.scratch/v1-polish/` 01 |
+| 13 Dec | Slow product save | G1-01 |
+| 14 Dec | Friendlier CRUD + hide QRIS from POS | G1-05, `.scratch/v1-polish/` 02 |
+| 15 Dec | CSP headers (`apps/web/public/_headers`) | — |
+| 16 Dec | `chore/deps` (validated locally: typecheck + build) | see below |
+| 17 Dec | Grilling: packaging (box/pcs) → ADR | `.scratch/kemasan-harga/` 01 |
+| 18–19 Dec | Build packaging | from 01 |
+| 20 Dec | Grilling: tiered pricing → ADR | `.scratch/kemasan-harga/` 02 |
+| 21 Dec | Build tiered pricing | from 02 |
+| 22 Dec | Write-off loss report | `.scratch/v1-polish/` 03 |
+| 23 Dec | Theme + shop identity | G1-03, G1-04 |
+| 24 Dec | Product website · **FEATURE FREEZE** | `.scratch/jualan/` 01 |
+| 25 Dec | Demo on Render + Neon | `.scratch/jualan/` 02 |
+| 26 Dec | Cashier account for Ibu + user guide | — |
+| 27–28 Dec | Count physical stock + opening stock (Saldo Awal) | — |
+| 29 Dec | Parallel run starts (until about 11 Jan) | — |
+
+### January 2027
+
+- CI (typecheck + build) and branch protection on `main` (`.scratch/ci-readiness/` 02).
+- VM-15: retire Railway and Supabase.
+- `docs/disaster-recovery.md`.
+- Sales listing on Fastwork/Fiverr at the start of January; first client only after the parallel run passes (about 12 Jan).
+- Tiered pricing, if it slipped.
+
+**v1 is done** when the parallel run passes: cash and stock differences are small, and the cashier uses the POS without the notebook.
+
+## Stages (reference for ticket `Stage:` lines)
+
+| # | Stage | Dates | Status |
+|---|---|---|---|
+| A | Catalog entry (paused until cutover) | resumes after 11 Dec | paused |
+| B | Try new features on the laptop | any time | open |
+| 1 | Buy VPS and domain (domain 2026-11-11; Nevalite 2026-12-02) | 2 Dec | done |
+| 2 | Server setup (hardening, Docker, stack, roles) | 3–6 Dec | open |
+| 3 | Move data (freeze dump done 2026-11-15; restore on the VPS) | 7 Dec | in progress |
+| 4 | API live | 8 Dec | open |
+| 5 | Backups + restore drill (**cutover gate**, ADR 0007) | 9–10 Dec | in progress (VM-05, 06, 07 done) |
+| 6 | Cutover | 11 Dec | open |
+| 7 | Retire old hosting | January 2027 | open |
+| 8 | Go-live prep (features and polish, freeze 24 Dec, demo, cashier account, guide) | 12–26 Dec | open |
+| 9 | Stock count and opening stock | 27–28 Dec | open |
+| 10 | Parallel run | 29 Dec – ~11 Jan | open |
 
 ## Risks being watched
 
-- **Time.** About 5 hours per week. When something has to slip, cut scope elsewhere; backups and the missed-run alarm are never cut.
+- **Time.** One session per date in December. When something slips, the dates move; backups, the alarm and the restore drill are never cut.
 - **Gap after Railway stops.** Pause the API monitor in UptimeRobot so it does not alarm for nothing. Supabase free projects can pause after 7 days without activity; if that happens, restore the project from the Supabase dashboard before taking the dump.
 - **Year-end holidays.** Christmas and New Year fall inside stages 9–10; the parallel run may need to be extended.
+- **1 GB RAM.** Memory steadily above 70% or regular swap use means upgrading to Nevalite 2GB, not squeezing limits.
 - **Cashier adoption.** The cashier has to actually use the POS instead of the notebook; the parallel run is where this shows.
 
-## Shared VPS rules (Waregos + TahuHak)
+## Server rules (Nevalite 1GB, Waregos only)
 
-- Each project has its own Compose folder (`/srv/waregos`, `/srv/tahuhak`), its own Postgres, its own Cloudflare Tunnel and its own domain.
-- Every container has a memory limit. Waregos has priority: if memory is short, TahuHak is the one that gets limited.
+- The server runs only Waregos: one Compose folder (`/srv/waregos`), one Postgres, one Cloudflare Tunnel. No provider panel or one-click apps.
+- Every container has a memory limit (ADR 0006, values for the 1 GB host).
 - Images are built in GitHub Actions, never on the VPS.
-- Upgrade rule: memory steadily above 70% or swap used regularly means upgrading the plan, not squeezing limits.
-- Cost split: split between the shop and the other project; the details are kept outside the repo.
+- Upgrade rule: memory steadily above 70% or swap used regularly means upgrading to Nevalite 2GB, not squeezing limits.
+- No provider snapshots; backups go to R2 (ADR 0007).
 
 ## Rules until cutover
 
@@ -73,11 +119,9 @@ Never run `npm audit fix --force`.
 
 ## After v1
 
-1. Loss-value report for written-off stock (slice 7 of the restock policy).
-2. Box/pcs packaging (M2), tiered pricing.
-3. Midtrans dynamic QRIS.
-4. Demo system, public repo under a source-available non-commercial license, explainer website.
-5. Business plan (selling Waregos as a service).
+1. Midtrans dynamic QRIS (out of v1 since 2026-12-02).
+2. Public repo license.
+3. Business plan (selling Waregos as a service); case study on the product website after the parallel run.
 
 ## Open decisions
 
