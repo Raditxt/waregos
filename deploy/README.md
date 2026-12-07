@@ -23,6 +23,8 @@ Semua langkah di sini dijalankan Raditya dengan tangan. Tidak ada deploy otomati
   repo/       # clone read-only, di-checkout ke SHA yang sama dengan API_IMAGE_TAG
 ```
 
+`/srv/waregos` harus mode 0755: service cek disk jalan sebagai user dinamis dan perlu membaca script di `repo/`. Rahasia tetap aman karena `.env` dan `diskcheck.env` masing-masing 0600.
+
 Semua perintah dijalankan dari `/srv/waregos`. Singkatnya:
 
 ```sh

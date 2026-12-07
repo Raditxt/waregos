@@ -187,3 +187,16 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - Reason: each part has its own checks and can be rolled back, and the SSH/UFW lockout risk is isolated in D2a with a root session kept open.
 - **Decision: sshd rules live in a drop-in** (`/etc/ssh/sshd_config.d/10-hardening.conf`), not in edits to `sshd_config` itself. The package's `sshd_config` stays untouched, so upgrades do not ask about a modified file, and every hardening rule sits in one file.
 - Next: VM-10a (stack ready to pull), then VM-10.
+
+## 2026-12-07: Stack up on the VPS (VM-10a, VM-10, done)
+
+- VM-10a: the 1 GB memory limits reached `main` in PR #29, and the `images` workflow built the API and backup images.
+- VM-10: Raditya brought up `db` on the VPS and bootstrapped the three roles. No migrate was run; the data arrives with its own `_prisma_migrations` in VM-11.
+- ADR 0008 checks passed: no published ports, nothing listening on 3001 or 5432, and only `waregos-db-1` on `waregos_internal`.
+- Memory baseline with only `db` running: `db` 64.75 MiB of 384 MiB, host about 50% used, swap almost empty. Measure again after VM-12, once `api` and `cloudflared` run.
+- **Decision: image tag = latest green `main` SHA (712a981), not eb72a67.**
+- Reason: the ticket says to use the latest `main` commit with a green `images` workflow, and the API code and dependencies in the image are the same as in eb72a67 because PR #30 only changed docs and the web dev script.
+- **Decision: role passwords set from `.env` via psql stdin**, not with an interactive `\password`.
+- Reason: the passwords are never shown or pasted, so the multi-paste trap described in `deploy/README.md` cannot happen.
+- **Finding: `/srv/waregos` must be 0755.** The disk check service runs as a `DynamicUser` and could not read its script in `repo/` while the directory was 0750. The secrets stay protected because `.env` and `diskcheck.env` are each 0600. Noted in `deploy/README.md`.
+- Next: VM-10b (dummy rehearsal on the VPS).
