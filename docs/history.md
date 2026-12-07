@@ -195,7 +195,7 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - ADR 0008 checks passed: no published ports, nothing listening on 3001 or 5432, and only `waregos-db-1` on `waregos_internal`.
 - Memory baseline with only `db` running: `db` 64.75 MiB of 384 MiB, host about 50% used, swap almost empty. Measure again after VM-12, once `api` and `cloudflared` run.
 - **Decision: image tag = latest green `main` SHA (712a981), not eb72a67.**
-- Reason: the ticket says to use the latest `main` commit with a green `images` workflow, and the API image is the same as eb72a67 because PR #30 only changed docs and the web dev script.
+- Reason: the ticket says to use the latest `main` commit with a green `images` workflow, and the API code and dependencies in the image are the same as in eb72a67 because PR #30 only changed docs and the web dev script.
 - **Decision: role passwords set from `.env` via psql stdin**, not with an interactive `\password`.
 - Reason: the passwords are never shown or pasted, so the multi-paste trap described in `deploy/README.md` cannot happen.
 - **Finding: `/srv/waregos` must be 0755.** The disk check service runs as a `DynamicUser` and could not read its script in `repo/` while the directory was 0750. The secrets stay protected because `.env` and `diskcheck.env` are each 0600. Noted in `deploy/README.md`.

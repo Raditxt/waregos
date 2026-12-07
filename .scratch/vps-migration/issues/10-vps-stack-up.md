@@ -22,7 +22,7 @@ Host: Nevacloud Nevalite 1GB (1 vCPU, 1 GB RAM + 2 GB swap, 20 GB NVMe), Waregos
 - [x] `db` healthy.
 - [x] ADR 0008 verification (Docker bypasses UFW, so check directly): `docker compose config` shows no `ports:` on `api` and `db`; `ss -tlnp` on the host shows nothing on 3001 or 5432; `docker network inspect` on the internal network lists only Waregos containers.
 - [x] Memory baseline recorded in Comments: `docker stats --no-stream` per container and `free -m` (RAM and swap used) at idle. This is the baseline for the 70% rule; a steady > 70% means Nevalite 2GB, not tighter limits.
-- [x] Every container runs under its `mem_limit` from ADR 0006 (1 GB host values), or the change and reason are noted. For now only `db` runs, and it is under its limit; `api`, `cloudflared` and `backup` are checked after VM-12 (see Comments, 2026-12-07).
+- [x] Every container runs under its `mem_limit` from ADR 0006 (1 GB host values), or the change and reason are noted. For now only `db` runs, and it is under its limit; `api`, `cloudflared` and `backup` are not running yet (see Comments, 2026-12-07).
 - [x] Disk check: `/srv/waregos/diskcheck.env` is 0600 with `HC_DISK_URL`, first run green, `DISK_THRESHOLD=1` produced the healthchecks.io email, and the normal run after it is green again.
 
 ## Comments
