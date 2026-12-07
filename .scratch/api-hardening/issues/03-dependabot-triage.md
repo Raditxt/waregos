@@ -73,3 +73,23 @@ Branch: shared with vps-migration 02 and api-hardening 01/02
   `@hono/node-server` (lewat `shadcn` → MCP SDK), `minimatch` (lewat `shadcn` → `ts-morph`),
   `esbuild` (low, dev server `tsx`), advisory `next` tambahan (sudah tertutup target ≥ 16.4.6).
   Tidak ada perubahan dependensi. **Gerbang VM-12: lulus.**
+
+- 2026-12-07 (agent): gerbang sebelum D4 / VM-10. API alert Dependabot masih 403 dari sesi
+  agent, jadi dipakai `npm audit --package-lock-only` pada `main` eb72a67 (sumber sama, GitHub
+  Advisory DB). Isi image dibuktikan dengan menjalankan perintah stage `deps-prod` di
+  `apps/api/Dockerfile` apa adanya (`npm ci --omit=dev` untuk api, database, types, utils +
+  root) di folder kosong: `next`, `cross-spawn`, `sharp`, `shadcn` tidak terpasang sama sekali.
+  `npm audit --omit=dev` pada pohon itu: **0 critical**, 5 high, 2 moderate (semua sudah di
+  tabel 17 Nov, kecuali `ajv` moderate lewat Fastify, di bawah ambang tiket ini).
+
+  | Paket (terpasang) | Advisory critical | Masuk image API? | Tindakan |
+  |---|---|---|---|
+  | `next` 16.2.9 | GHSA-p293-qw3h-jr36, GHSA-2xp9-vwfh-vxw4, GHSA-vcvr-r3jv-pc5j, GHSA-2464-fhr4-w9xw, GHSA-673q-mjm6-r5xr (semua RCE di server Next: Image Optimization, `next/og`, `use cache`, server Windows) | **tidak** (hanya `apps/web`; Dockerfile hanya menyalin `apps/web/package.json`, `.dockerignore` membuang isi `apps/web`) | `chore/deps` langkah 4, target sekarang **≥ 16.4.5** (audit menyarankan 16.5.0). Produksi web = static export di Cloudflare Pages, tidak ada server Next. |
+  | `cross-spawn` 7.0.6 | GHSA-ghv9-86vm-4v8m (command injection saat spawn file batch di Windows) | **tidak** (lewat `eslint` dan `shadcn` di `apps/web`, dev tooling) | `chore/deps` langkah 1 lalu `npm audit fix` (7.1.x, non-breaking). Hanya laptop dev Windows yang relevan. |
+
+  10 alert critical di GitHub (dicek Raditya di tab Security, filter `is:open severity:critical`)
+  = 5 advisory `next` di atas x 2 manifest: `package-lock.json` (#38, #39, #41, #49, #50) dan
+  `apps/web/package.json` (#11, #12, #13, #20, #21). Semuanya paket `next`. Tag "Runtime
+  dependency" di GitHub artinya bukan devDependency `apps/web`, bukan berarti masuk image API.
+  `cross-spawn` critical hanya muncul di `npm audit`, tidak di daftar critical GitHub.
+  Tidak ada perubahan dependensi. **Gerbang D4 / VM-10: lulus, D4 boleh jalan.**
