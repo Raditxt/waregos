@@ -22,7 +22,7 @@ ADR 0005 chose a shared VPS (since 2026-12-02 a 1 GB VPS for Waregos only) with 
 
 - Image pinned to a minor tag, `postgres:17.<n>-bookworm`, at least 17.11 (Supabase production is 17.11). Minor upgrades by hand after a backup. Major 18 only after v1.
 - Postgres has no published port; it is reachable only on the internal Compose network.
-- Starting values, reviewed after one week of real use: `shared_buffers=192MB`, `max_connections=30`.
+- Starting values, reviewed after one week of real use: `shared_buffers=96MB`, `max_connections=20` (1 GB host, see Memory limits below; originally 192MB/30 for the 4 GB host).
 
 ### Layout on the VPS
 
@@ -40,8 +40,8 @@ For the 1 GB Nevalite host (ADR 0005, revision 2026-12-02), the targets are:
 
 | Service | Limit | Notes |
 |---|---|---|
-| `db` | 384 MB | `shared_buffers=96MB`; `max_connections` lowered if needed (VM-10a, 4 Dec) |
-| `api` | 256 MB | `--max-old-space-size` lowered below the limit |
+| `db` | 384 MB | `shared_buffers=96MB`, `max_connections=20` (VM-10a) |
+| `api` | 256 MB | `--max-old-space-size=160` |
 | `cloudflared` | 64 MB | |
 | `backup` | 128 MB | runs only during a backup, 4 times a day; the tmpfs dump counts toward it |
 

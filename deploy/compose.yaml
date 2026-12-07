@@ -1,12 +1,3 @@
-# Stack produksi Waregos di VPS (ADR 0006, 0008).
-# Jalankan dari /srv/waregos:
-#   docker compose -f repo/deploy/compose.yaml --env-file .env <perintah>
-#
-# Invariant ADR 0008: db dan api TIDAK punya `ports:`, dan network `internal`
-# hanya berisi db, api, backup, cloudflared. Ubah file ini = ulangi
-# verifikasi ADR 0008.
-# Tidak ada `logging:`: daemon Docker di VPS sudah memakai driver `local` 10 MB x 3.
-
 name: waregos
 
 x-api-image: &api-image ghcr.io/raditxt/waregos-api:${API_IMAGE_TAG:?isi API_IMAGE_TAG di .env}
@@ -22,12 +13,12 @@ services:
     command:
       - postgres
       - -c
-      - shared_buffers=192MB
+      - shared_buffers=96MB
       - -c
-      - max_connections=30
+      - max_connections=20
     volumes:
       - db-data:/var/lib/postgresql/data
-    mem_limit: 768m
+    mem_limit: 384m
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d waregos"]
       interval: 10s
@@ -45,13 +36,12 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
-      NODE_OPTIONS: --max-old-space-size=256
+      NODE_OPTIONS: --max-old-space-size=160
       DATABASE_URL: postgresql://waregos_app:${WAREGOS_APP_PASSWORD:?isi WAREGOS_APP_PASSWORD di .env}@db:5432/waregos?schema=public
       JWT_SECRET: ${JWT_SECRET:?isi JWT_SECRET di .env}
       CORS_ORIGINS: ${CORS_ORIGINS:?isi CORS_ORIGINS di .env}
-      # Diabaikan image lama; dipakai setelah tiket 02. Harus sama dengan subnet di bawah.
       TRUST_PROXY_CIDRS: 10.89.10.0/24
-    mem_limit: 384m
+    mem_limit: 256m
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
@@ -69,14 +59,11 @@ services:
         condition: service_healthy
     command: ["tunnel", "--no-autoupdate", "run"]
     environment:
-      # Kosong di laptop tidak apa-apa selama cloudflared tidak dinyalakan.
       TUNNEL_TOKEN: ${CLOUDFLARED_TUNNEL_TOKEN:-}
-    mem_limit: 128m
+    mem_limit: 64m
     networks:
       - internal
 
-  # Sekali jalan, manual: docker compose ... --profile ops run --rm migrate
-  # Tidak pernah ikut `up`. Seed TIDAK pernah dijalankan di VPS.
   migrate:
     image: *api-image
     profiles: ["ops"]
@@ -92,14 +79,7 @@ services:
     command: ["/app/node_modules/.bin/prisma", "migrate", "deploy", "--schema", "prisma/schema.prisma"]
     networks:
       - internal
-
-  # Sekali jalan (ADR 0007). Dipicu timer systemd di host tiap 6 jam
-  # (deploy/systemd/), manual: docker compose ... --profile ops run --rm --no-deps backup
-  # Tanpa depends_on: kalau db mati, backup gagal dan alarm berbunyi (bukan menyalakan db).
-  # Variabelnya pakai `:-` supaya `up` tetap jalan sebelum akun R2 ada; skrip menolak
-  # jalan kalau ada yang kosong.
   backup:
-    # Dibangun workflow `images` dari commit yang sama dengan image API, jadi tag-nya sama.
     image: ghcr.io/raditxt/waregos-backup:${API_IMAGE_TAG:?isi API_IMAGE_TAG di .env}
     profiles: ["ops"]
     restart: "no"
@@ -117,22 +97,17 @@ services:
       RCLONE_CONFIG_R2_ENDPOINT: ${R2_ENDPOINT:-}
       RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
       RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
-      # Token VPS hanya boleh menulis objek, tidak boleh membuat atau membaca daftar bucket.
       RCLONE_CONFIG_R2_NO_CHECK_BUCKET: "true"
-      # R2 menolak HEAD ?versionId=... yang dikirim rclone setelah PUT (501 NotImplemented).
-      # Ukuran tetap diverifikasi `rclone lsf --format s` di backup.sh.
       RCLONE_CONFIG_R2_NO_HEAD: "true"
-    # Plaintext dump hanya di sini (RAM). Ikut dihitung ke mem_limit.
     tmpfs:
-      - /work:size=128m,mode=0700,uid=999,gid=999
-      # Image postgres punya VOLUME di sini; tanpa ini tiap run dapat volume disk
-      # anonim yang bisa ditulis. Ditutup supaya satu-satunya tempat menulis adalah /work.
+      - /work:size=64m,mode=0700,uid=999,gid=999
       - /var/lib/postgresql/data:size=1m,mode=0555
     read_only: true
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
-    mem_limit: 256m
+    mem_limit: 128m
+    memswap_limit: 128m
     networks:
       - internal
 
