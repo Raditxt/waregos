@@ -30,11 +30,11 @@ Host: Nevacloud Nevalite 1GB (1 vCPU, 1 GB RAM + 2 GB swap, 20 GB NVMe), Waregos
   `api.waregos.com` sudah ada, menunggu `cloudflared` di tiket ini). Masih menunggu 08 dan tiket 06–07.
 - 2026-12-02: host diganti ke Nevalite 1GB (Biznet tidak diperpanjang, habis 9 Des). Tambah baseline memori dan cek disk VM-07 (dipindah dari tiket 13) ke tiket ini.
 - 2026-12-07: selesai (D4). Repo di VPS dan `API_IMAGE_TAG` = `712a98144b1ba61ba8f0682c70dd129221a5f535`
-  (merge PR #30, SHA main terbaru dengan workflow `images` hijau; isi image API sama dengan eb72a67, PR #30
+  (merge PR #30, SHA main terbaru dengan workflow `images` hijau; kode dan dependency API sama dengan eb72a67, PR #30
   hanya docs + script dev web). `CLOUDFLARED_TAG=2026.12.0`. Rahasia dibuat di server (`openssl rand -hex`),
   password role di-set dari `.env` lewat stdin psql, lalu ketiga role diuji login lewat network
   `waregos_internal`. Tidak ada migrate: 0 tabel di `public` (data datang di VM-11).
-  - `db` healthy. `dc config`: tidak ada port. `ss -tln`: hanya 22 (dan resolver lokal 53), tidak ada
+  - `db` healthy. `dc config`: tidak ada port. `ss -tln`: hanya SSH, tidak ada
     3001/5432. Network `waregos_internal` hanya berisi `waregos-db-1`.
   - Baseline memori (hanya `db`, idle): `db` 64.75 MiB / 384 MiB (16.9%). Host `free -m`: total 961,
     used 478, available 482, swap 5/2047. Sekitar 50% dengan db saja; perkiraan setelah `api` (~40 MiB di
