@@ -175,3 +175,15 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - **Scope:** QRIS (manual and Midtrans) leaves v1. Box/pcs packaging and tiered pricing come into v1 (grilling first). Rule: MAJOR items (security, system flow, CRUD) before go-live, MINOR may wait until January. When something slips the dates move; backups, the alarm and the restore drill are never cut. If packaging slips, tiered pricing moves to January; feature freeze stays on 24 Dec.
 - **Sales:** product website on `waregos.com`, Fastwork/Fiverr listing at the start of January, first client only after the parallel run passes (about 12 Jan).
 - Plan: daily schedule in `docs/roadmap.md` (cutover 11 Dec, freeze 24 Dec, parallel run from 29 Dec). VM tickets updated for the 1 GB host (memory baseline and disk check in VM-10; VM-13 is backups + alarm, then the production drill; VM-15 to January). New tickets in `.scratch/v1-polish/`, `.scratch/kemasan-harga/`, `.scratch/jualan/` and `.scratch/ci-readiness/` 02.
+
+## 2026-12-07: Nevalite server hardening (D2, done)
+
+- Raditya hardened the Nevalite server. All checks passed again after a reboot.
+- SSH: key-only login for a non-root user; root login and password login are off.
+- Firewall: UFW denies all incoming traffic except SSH. fail2ban runs the `sshd` jail.
+- `unattended-upgrades` is on. Swap 2 GB with `vm.swappiness=10`.
+- Docker 29.10.1 and Compose v5.8.1 from Docker's official apt repository. `/etc/docker/daemon.json`: `local` log driver and `live-restore`.
+- **Decision: hardening split into D2a/b/c**, done and checked as separate steps.
+- Reason: each part has its own checks and can be rolled back, and the SSH/UFW lockout risk is isolated in D2a with a root session kept open.
+- **Decision: sshd rules live in a drop-in** (`/etc/ssh/sshd_config.d/10-hardening.conf`), not in edits to `sshd_config` itself. The package's `sshd_config` stays untouched, so upgrades do not ask about a modified file, and every hardening rule sits in one file.
+- Next: VM-10a (stack ready to pull), then VM-10.
