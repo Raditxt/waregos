@@ -1,6 +1,6 @@
 # 10a — Stack ready to pull for the 1 GB host
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 Blocked by: None
 Stage: 2
@@ -39,9 +39,9 @@ tighter limits.
 
 ## Acceptance
 
-- [ ] `deploy/compose.yaml` on `main` has the limits above and `shared_buffers=96MB`; total limits about 830 MB.
+- [x] `deploy/compose.yaml` on `main` has the limits above and `shared_buffers=96MB`; total limits about 830 MB.
 - [x] Laptop run: `docker stats` per container noted in Comments, backup ran under its limit.
-- [ ] `images.yml` green on `main`, latest API (and backup) image present in GHCR; SHA noted in Comments for VM-10.
+- [x] `images.yml` green on `main`, latest API (and backup) image present in GHCR; SHA noted in Comments for VM-10.
 
 ## Comments
 
@@ -52,3 +52,8 @@ tighter limits.
   Backup ke R2 uji OK (dump 37 KB, hanya skema). Batas backup dan tmpfs belum teruji dengan data
   nyata: cek ukuran dump dan puncak memori `backup` di VM-10/VM-11.
   SHA untuk VM-10 = commit merge ke `main` setelah workflow `images` hijau.
+- 2026-12-07: selesai. PR #29 di-merge ke `main` (eb72a67). `deploy/compose.yaml` di `main`: db 384m
+  + `shared_buffers=96MB`, api 256m, cloudflared 64m, backup 128m, total 832m. Workflow `images` hijau
+  (job `api` dan `backup`) di eb72a67 dan 712a981 (merge PR #30). `docker manifest inspect` menemukan
+  `waregos-api` dan `waregos-backup` dengan tag `712a98144b1ba61ba8f0682c70dd129221a5f535` di GHCR.
+  SHA untuk VM-10: `712a98144b1ba61ba8f0682c70dd129221a5f535` (isi image API sama dengan eb72a67).
