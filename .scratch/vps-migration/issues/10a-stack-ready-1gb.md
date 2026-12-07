@@ -40,7 +40,15 @@ tighter limits.
 ## Acceptance
 
 - [ ] `deploy/compose.yaml` on `main` has the limits above and `shared_buffers=96MB`; total limits about 830 MB.
-- [ ] Laptop run: `docker stats` per container noted in Comments, backup ran under its limit.
+- [x] Laptop run: `docker stats` per container noted in Comments, backup ran under its limit.
 - [ ] `images.yml` green on `main`, latest API (and backup) image present in GHCR; SHA noted in Comments for VM-10.
 
 ## Comments
+
+- 2026-12-07: limit di `deploy/compose.yaml` (branch `chore/compose-1gb`): db 384m + shared_buffers=96MB +
+  max_connections=20, api 256m + --max-old-space-size=160, cloudflared 64m, backup 128m + memswap_limit 128m
+  (tanpa swap, ADR 0007) + tmpfs /work 64m. Komentar compose dihapus (keputusan Raditya).
+  Laptop, image `cdbf520` dari GHCR, DB kosong hasil migrate: `api` 39 MiB / 256, `db` 22 MiB / 384.
+  Backup ke R2 uji OK (dump 37 KB, hanya skema). Batas backup dan tmpfs belum teruji dengan data
+  nyata: cek ukuran dump dan puncak memori `backup` di VM-10/VM-11.
+  SHA untuk VM-10 = commit merge ke `main` setelah workflow `images` hijau.
