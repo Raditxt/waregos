@@ -19,6 +19,17 @@ backups/
 !deploy/sql/bootstrap-roles.sql
 !scripts/row-counts.sql
 *.dump
+*.age
+
+# Kunci dan kredensial (age, SSH, TLS, rclone). Simpan di luar repo.
+*.pem
+*.key
+*.p12
+id_rsa*
+id_ed25519*
+age-key*.txt
+kunci*.txt
+rclone.conf
 
 # Local scripts (Windows specific)
 start.ps1
