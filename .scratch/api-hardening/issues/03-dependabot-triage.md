@@ -93,3 +93,8 @@ Branch: shared with vps-migration 02 and api-hardening 01/02
   dependency" di GitHub artinya bukan devDependency `apps/web`, bukan berarti masuk image API.
   `cross-spawn` critical hanya muncul di `npm audit`, tidak di daftar critical GitHub.
   Tidak ada perubahan dependensi. **Gerbang D4 / VM-10: lulus, D4 boleh jalan.**
+
+- 2026-12-08 (agent): `next` dinaikkan ke 16.4.6 di branch `chore/upgrade-next-16.4.6` (lihat
+  `.scratch/v1-polish/issues/05-chore-deps.md`). `npm audit --package-lock-only`: `next`, `sharp`,
+  `postcss` tidak lagi muncul; critical tersisa hanya `cross-spawn` (dev tooling). Setelah merge ke
+  `main`, 10 alert critical `next` di tab Security seharusnya tertutup otomatis.
