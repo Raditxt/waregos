@@ -20,8 +20,7 @@
 SELECT current_database() = 'waregos_rehearsal' AS db_benar \gset
 \if :db_benar
 \else
-  \echo 'DITOLAK: script ini hanya boleh jalan di database waregos_rehearsal'
-  \quit
+  DO $$ BEGIN RAISE EXCEPTION 'DITOLAK: script ini hanya boleh jalan di database waregos_rehearsal'; END $$;
 \endif
 
 BEGIN;
@@ -90,6 +89,7 @@ SELECT id, purchase_id, product_id, qty, buy_price, qty * buy_price,
        CASE WHEN qty % 3 = 0 THEN (t + interval '180 days')::date END
 FROM pbi;
 
+-- Database buangan saja: total nota diisi setelah item dibuat (bukan koreksi record produksi).
 UPDATE purchases x SET total_amount = s.total
 FROM (SELECT purchase_id, sum(qty * buy_price) AS total FROM pbi GROUP BY purchase_id) s
 WHERE x.id = s.purchase_id;

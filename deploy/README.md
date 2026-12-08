@@ -85,8 +85,8 @@ dc --profile ops run --rm --no-deps backup
 
 Saat enkripsi, dump plaintext dan salinan `.age`-nya ada bersamaan di tmpfs `/work`, dan tmpfs
 dihitung ke `mem_limit` 128m. Uji VM-10b (data dummy setara satu tahun, dump 16 MB) mencapai
-puncak sekitar 100 MiB dari 128. Kalau dump produksi lewat 10 MB, naikkan limit `backup` dan
-tmpfs `/work` lewat commit. Jangan diperketat (ADR 0006).
+puncak sekitar 100 MiB dari 128. Kalau dump produksi lewat 10 MB, naikkan limit `backup` ke 192m
+(bersama `memswap_limit`) dan tmpfs `/work` ke 96m lewat commit. Jangan diperketat (ADR 0006).
 
 Pasang timer (sekali):
 
