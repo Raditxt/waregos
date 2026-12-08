@@ -200,3 +200,16 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - Reason: the passwords are never shown or pasted, so the multi-paste trap described in `deploy/README.md` cannot happen.
 - **Finding: `/srv/waregos` must be 0755.** The disk check service runs as a `DynamicUser` and could not read its script in `repo/` while the directory was 0750. The secrets stay protected because `.env` and `diskcheck.env` are each 0600. Noted in `deploy/README.md`.
 - Next: VM-10b (dummy rehearsal on the VPS).
+
+## 2026-12-08: Dummy rehearsal on the VPS (VM-10b, done)
+
+- A throwaway database, `waregos_rehearsal`, ran inside the same `db` container and held one year of `TEST` dummy data from `scripts/rehearsal-dummy-data.sql` (126 MB database).
+- **Decision: throwaway database, not a second Postgres.**
+- Reason: a second `db` needs its own ~384 MB on a 1 GB host, and only one stack can hold the `10.89.10.0/24` network.
+- **Decision: dummy SQL, not `seed.ts`.**
+- Reason: seed never runs on the VPS, and the dev seed is too small to test the backup limits.
+- Backup to the test bucket: 16,104,492 bytes, 109 TOC lines. The laptop restore drill passed: one expected restore error, 14 migrations up to date, identical row counts on all 14 tables, and a working dummy admin login.
+- **Finding: the backup peaked at about 100 MiB of 128 MiB**, because the plaintext dump and its encrypted copy share the tmpfs. Real dumps are about 44 KB today. Raise the limit once the production dump passes 10 MB (noted in `deploy/README.md`).
+- Host during the backup: about 591 of 961 MiB used, swap went from 32 to 44 MiB, no heavy swapping. `db` peaked at 231 of 384 MiB.
+- Cleanup: the throwaway database was dropped, `waregos` still has 0 tables, and nothing is left on the server.
+- Next: VM-11 (restore the freeze dump).

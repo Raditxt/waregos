@@ -83,6 +83,11 @@ dc --profile ops run --rm --no-deps backup
 # berhasil: "OK: waregos-<waktu>.dump.age (<n> byte, ...)" dan exit 0
 ```
 
+Saat enkripsi, dump plaintext dan salinan `.age`-nya ada bersamaan di tmpfs `/work`, dan tmpfs
+dihitung ke `mem_limit` 128m. Uji VM-10b (data dummy setara satu tahun, dump 16 MB) mencapai
+puncak sekitar 100 MiB dari 128. Kalau dump produksi lewat 10 MB, naikkan limit `backup` dan
+tmpfs `/work` lewat commit. Jangan diperketat (ADR 0006).
+
 Pasang timer (sekali):
 
 ```sh
