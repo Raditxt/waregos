@@ -42,7 +42,7 @@ Last updated: 2026-12-08. Owner: Raditya. Update this file when a stage finishes
 | 13 Dec | Slow product save | G1-01 |
 | 14 Dec | Starts with **grilling G1-05 (about 1 h)** before any code, then friendlier CRUD + hide QRIS from POS | G1-05, `.scratch/v1-polish/` 02 |
 | 15 Dec | CSP headers (`apps/web/public/_headers`): Report-Only, check the console, then enforce | `.scratch/v1-polish/` 04 |
-| 16 Dec | `chore/deps` (validated locally: typecheck + build) | `.scratch/v1-polish/` 05 |
+| 16 Dec | `chore/deps` (validated locally: typecheck + build); step 4 (Next) already done 8 Dec | `.scratch/v1-polish/` 05 |
 | 17 Dec | Grilling: packaging (box/pcs) → ADR | `.scratch/kemasan-harga/` 01 |
 | 18–19 Dec | Build packaging | from 01 |
 | 20 Dec | Grilling: tiered pricing → ADR | `.scratch/kemasan-harga/` 02 |
@@ -116,7 +116,7 @@ Verified 2026-11-02 that nothing in `npm audit --omit=dev` blocks the release.
 1. Move `shadcn` to `devDependencies`.
 2. `npm audit fix` without `--force`.
 3. Update the `fast-uri` override.
-4. Upgrade Next to a patched 16.x and rebuild all static pages.
+4. Upgrade Next to a patched 16.x and rebuild all static pages. (**Done early 8 Dec**: `next` and `eslint-config-next` 16.4.6, branch `chore/upgrade-next-16.4.6`.)
 5. Zod 4 migration as its own branch.
 
 Never run `npm audit fix --force`.

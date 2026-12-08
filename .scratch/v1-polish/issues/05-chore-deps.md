@@ -36,3 +36,16 @@ Setelah tiap langkah:
 - [ ] Zod 4 dikerjakan di branch terpisah dengan validasi yang sama, atau dicatat sebagai sisa dengan alasan.
 
 ## Comments
+
+- 2026-12-08 (agent): langkah 4 dimajukan (disetujui PM 7 Des), branch `chore/upgrade-next-16.4.6`, bukan
+  `chore/deps`. `next` dan `eslint-config-next` 16.2.9 → **16.4.6** (exact), `react`/`react-dom` tetap 19.2.4
+  (peer `next` 16.4.6 masih `^19.0.0`). Ikut terbawa: `sharp` 0.34.5 → 0.35.6 dan salinan `postcss` di dalam
+  `next` 8.4.31 → 8.5.23. `next.config.ts` tidak berubah. Validasi lokal: typecheck API dan web lulus,
+  `npm run build` menghasilkan 14 halaman statis di `apps/web/out`, kelima skrip `*.test.ts` lulus,
+  `next dev -H 127.0.0.1` jalan (`/login/`, `/dashboard/`, `/pos/`, `/products/`, `/reports/` 200 lewat
+  HTTP, tanpa error di terminal; login admin di browser dan konsol browser belum dicek agent).
+  `npm audit --package-lock-only`:
+  critical 2 → 1, high 12 → 10 (`next`, `postcss`, `sharp` hilang); sisa critical `cross-spawn` (dev tooling,
+  langkah 1–2 / PR Dependabot #32). Lint web: 0 error, 2 warning baru dari aturan
+  `@next/next/no-location-assign-relative-destination` (`app/error.tsx`, `lib/api.ts`), dibiarkan.
+  Dev server tetap diikat ke `127.0.0.1` (lebih aman, tidak ada yang butuh akses LAN ke web dev).
