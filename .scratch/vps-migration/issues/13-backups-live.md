@@ -10,7 +10,7 @@ Host: Nevacloud Nevalite 1GB (1 vCPU, 1 GB RAM + 2 GB swap, 20 GB NVMe), Waregos
 
 ## Steps
 
-Order: backups and the alarm first (9 Dec), then the restore drill from production R2 (10 Dec). The drill is the cutover gate. The disk check moved to ticket 10.
+Order: backups and the alarm first (11 Dec), then the restore drill from production R2 (12 Dec). The drill is the cutover gate. The disk check moved to ticket 10.
 
 1. Install `waregos-backup.timer`, enable, `systemctl list-timers`.
 2. Manual run once; check the object in R2 and the success ping.
@@ -29,3 +29,4 @@ Order: backups and the alarm first (9 Dec), then the restore drill from producti
 
 ## Comments
 - 2026-12-02: cek disk dipindah ke tiket 10. Urutan: backup + alarm (9 Des), lalu restore drill dari R2 produksi (10 Des) = gerbang cutover. Backup, alarm dan restore drill tidak pernah dipotong; kalau molor, tanggal cutover yang digeser.
+- 2026-12-09: jadwal digeser 2 slot (VM-10b dan VM-11 selesai 8 dan 9 Des). Backup + alarm Jum 11 Des, restore drill dari R2 produksi Sab 12 Des.
