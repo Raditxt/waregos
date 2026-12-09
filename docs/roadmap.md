@@ -38,7 +38,7 @@ Last updated: 2026-12-09. Owner: Raditya. Update this file when a stage finishes
 | 11 Dec | Backups live + alarm proven | VM-13 |
 | 12 Dec | Restore drill from **production** R2 (**cutover gate**) | VM-13 |
 | 13 Dec | Cutover | VM-14 |
-| 14 Dec | Starts with **grilling G1-05 (about 1 h)** before any code, then friendlier CRUD + hide QRIS from POS | G1-05, `.scratch/v1-polish/` 02 |
+| 14 Dec | Starts with **measuring G1-01 on the production build (about 30 min)**, then **grilling G1-05 (about 1 h)** before any code, then friendlier CRUD + hide QRIS from POS | G1-01, G1-05, `.scratch/v1-polish/` 02 |
 | 15 Dec | CSP headers (`apps/web/public/_headers`): Report-Only, check the console, then enforce | `.scratch/v1-polish/` 04 |
 | 16 Dec | `chore/deps` (validated locally: typecheck + build); step 4 (Next) already done 8 Dec | `.scratch/v1-polish/` 05 |
 | 17 Dec | Grilling: packaging (box/pcs) → ADR | `.scratch/kemasan-harga/` 01 |
@@ -46,7 +46,7 @@ Last updated: 2026-12-09. Owner: Raditya. Update this file when a stage finishes
 | 20 Dec | Grilling: tiered pricing → ADR | `.scratch/kemasan-harga/` 02 |
 | 21 Dec | Build tiered pricing | from 02 |
 | 22 Dec | Write-off loss report | `.scratch/v1-polish/` 03 |
-| 23 Dec | Starts with **grilling G1-03/04 (about 1 h)**, then theme + shop identity | G1-03, G1-04 |
+| 23 Dec | Web error pages and states (404, 403, API down) | `.scratch/v1-polish/` 01 |
 | 24 Dec | Product website · **FEATURE FREEZE** | `.scratch/jualan/` 01 |
 | 25 Dec | Demo on Render + Neon | `.scratch/jualan/` 02 |
 | 26 Dec | Cashier account for Ibu + user guide | — |
@@ -57,8 +57,8 @@ Last updated: 2026-12-09. Owner: Raditya. Update this file when a stage finishes
 
 - CI (typecheck + build) and branch protection on `main` (`.scratch/ci-readiness/` 02).
 - VM-15: retire Railway and Supabase.
-- 5 Jan: web error pages and states (404, 403, API down), `.scratch/v1-polish/` 01. Moved from 12 Dec, so it now lands after the feature freeze.
-- 11 Jan: slow product save (G1-01). Moved from 13 Dec; it is measured on the production build anyway.
+- 5 Jan: starts with grilling G1-03/04 (about 1 h), then theme + shop identity (G1-03, G1-04). Swapped with the web error pages, which moved to 23 Dec so they land before the feature freeze; the theme is cosmetic and can wait.
+- 11 Jan: slow product save (G1-01), only if the 14 Dec measurement shows 1 s or more. Under 1 s closes the ticket and frees this slot. If it is still slow, the fix swaps with the write-off loss report: G1-01 moves to 22 Dec and the report to 11 Jan (approved by the PM on 9 Dec).
 - `docs/disaster-recovery.md`.
 - Sales listing on Fastwork/Fiverr at the start of January; first client only after the parallel run passes (about 12 Jan).
 - Tiered pricing, if it slipped.

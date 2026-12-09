@@ -26,3 +26,4 @@ Ukur dulu di build produksi lokal sebelum mendiagnosis apa pun:
 - [ ] Kalau tidak: jalankan `/diagnosing-bugs` dan catat temuannya di Comments.
 
 ## Comments
+- 2026-12-09: diukur di build produksi Sen 14 Des (sekitar 30 menit, di awal sesi sebelum grilling G1-05). Di bawah 1 detik: tiket ditutup dan slot 11 Jan kosong. 1 detik atau lebih: fix tukar slot dengan laporan write-off (G1-01 ke 22 Des, write-off ke 11 Jan), sudah disetujui PM.
