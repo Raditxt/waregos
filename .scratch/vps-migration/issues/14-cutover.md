@@ -25,3 +25,4 @@ As in `docs/roadmap.md` stage 6:
 
 ## Comments
 - 2026-12-02: dijadwalkan 11 Des di host Nevalite 1GB. Gerbang: restore drill dari R2 produksi (tiket 13).
+- 2026-12-09: cutover digeser ke Min 13 Des, mengikuti pergeseran 2 slot VM-12 dan VM-13. Gerbang tetap restore drill dari R2 produksi (tiket 13).
