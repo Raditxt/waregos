@@ -3,7 +3,7 @@
 Status: ready-for-agent
 Type: task
 Blocked by: None
-Jadwal: 2026-12-12
+Jadwal: 2026-12-23
 Lingkup: MAJOR (alur sistem), wajib sebelum go-live
 
 ## What
@@ -38,3 +38,4 @@ Semua teks dalam Bahasa Indonesia. Tetap client-only (tanpa server component ata
 - [ ] `cd apps/web; npx tsc --noEmit` lulus.
 
 ## Comments
+- 2026-12-09: dijadwalkan Rab 23 Des, sebelum feature freeze 24 Des (sempat pindah ke 5 Jan karena jadwal VM-12 s.d. VM-14 bergeser). Tukar slot dengan tema + identitas toko (G1-03/04), yang pindah ke 5 Jan. Alasan: MAJOR, dan Ibu mulai memakai aplikasi sendiri 26 Des, jadi saat API mati harus ada pesan yang jelas.
