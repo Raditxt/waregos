@@ -213,3 +213,16 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - Host during the backup: about 591 of 961 MiB used, swap went from 32 to 44 MiB, no heavy swapping. `db` peaked at 231 of 384 MiB.
 - Cleanup: the throwaway database was dropped, `waregos` still has 0 tables, and nothing is left on the server.
 - Next: VM-11 (restore the freeze dump).
+
+## 2026-12-09: Freeze dump restored on the VPS (VM-11, done)
+
+- The freeze dump from VM-01 (43,778 bytes encrypted, SHA256 matching ticket 01) was restored into the empty `waregos` database as `waregos_owner`: 109 TOC lines, exactly one expected error (`schema "public" already exists`), 4 seconds.
+- **Decision: decrypt inside the `backup` container on the VPS, not on the laptop.**
+- Reason: the private `age` key goes over stdin into the container's tmpfs, and the plaintext dump stays in the same tmpfs, so neither the key nor the plaintext touches a disk. The backup image already has `age` and `pg_restore` at the server's Postgres version.
+- `prisma migrate status`: 14 migrations, up to date. Row counts match ticket 01 (users 1, categories 9, units 7, products 18, activity_logs 77, `_prisma_migrations` 14; the other 8 tables are empty).
+- `waregos_app` and `waregos_backup` read all 14 tables with identical counts and no manual grants, because the default privileges from the bootstrap already cover them. `waregos_app` has no TRUNCATE, and `waregos_backup` cannot write.
+- Backup of the real data to the test bucket: 43,788 bytes, exit 0. `backup` peaked at about 60 MiB of 128 MiB.
+- **Finding: about 60 MiB is the fixed cost of the backup job** (the processes, not the data). VM-10b fits the same model: 60 MiB plus twice the dump size. The 10 MB rule in `deploy/README.md` stays.
+- Host: swap was already 156 MiB before the run and did not grow. Measure again after VM-12.
+- The encrypted freeze dump was removed from the VPS.
+- Next: VM-12 (API live).
