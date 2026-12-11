@@ -34,6 +34,8 @@ rclone.conf
 
 # Local scripts (Windows specific)
 start.ps1
+# Laporan scripts/uji-api-produksi.ps1
+scripts/uji-api-hasil.txt
 
 # Logs
 logs/
