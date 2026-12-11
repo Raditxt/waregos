@@ -35,7 +35,7 @@ These checks are part of the acceptance of bringing the stack up on the VPS and 
 ## Proof required
 
 1. An `app.inject` test: a request from a remote address inside the Docker subnet with `X-Forwarded-For: <spoofed>, <real>` must give `request.ip === <real>`.
-2. One manual observation in stage 4 through the real tunnel: send a spoofed `X-Forwarded-For`, temporarily log the raw header and `request.ip`, and confirm `request.ip` is the real client IP. The temporary logging is removed before merge.
+2. One manual observation in stage 4 through the real tunnel: send a spoofed `X-Forwarded-For`, temporarily log the raw header and `request.ip`, and confirm `request.ip` is the real client IP. The temporary logging is removed before merge. On 2026-12-11 this proof was run through the audit log instead (ticket 12): production kept the image from `main`, and the `request.ip` recorded for a login sent with a spoofed `X-Forwarded-For` matched the real client IP.
 3. The login rate-limit retest: with a spoofed `X-Forwarded-For`, attempt 6 must get 429.
 
 ## Considered options
