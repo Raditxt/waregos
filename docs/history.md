@@ -226,3 +226,16 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - Host: swap was already 156 MiB before the run and did not grow. Measure again after VM-12.
 - The encrypted freeze dump was removed from the VPS.
 - Next: VM-12 (API live).
+
+## 2026-12-11: API live on `api.waregos.com` (VM-12, done)
+
+- `api` and `cloudflared` started on the VPS with the same image as VM-10 (`712a981`) and `cloudflared` 2026.12.0. The tunnel registered 4 connections, `/health` returns 200 through Cloudflare, and the VM-11 data is intact.
+- ADR 0008 invariant verified: no published ports, no DNAT rules in Docker's chain, nothing listening on 3001 or 5432, only the three running Waregos containers on the internal network. From outside, only port 22 answers.
+- **Decision: ADR 0008 proof 2 through the audit log, not a temporary logging image from a branch.**
+- Reason: production keeps running an image built from `main`, and the `request.ip` under test is the same value the rate limit and the audit log use. A login sent with a spoofed `X-Forwarded-For: 6.6.6.6` was recorded with the laptop's real IP. The raw header was not inspected.
+- Proof 3: six logins with different spoofed `X-Forwarded-For` values, attempts 1–5 got 401 and attempt 6 got 429.
+- `scripts/uji-api-produksi.ps1` replaces the old `security-suite.ps1`, which was never in the repo. Run from the laptop: 22/22 passed (health, security headers, CORS, 401/413/404, port scan, rate limit, admin login, product list).
+- UptimeRobot monitors `/health` every 5 minutes. Alarm tested: with `api` stopped, the DOWN email arrived, and the UP email arrived after the restart.
+- Memory with the full stack idle: `cloudflared` 15.77 of 64 MiB, `api` 37.23 of 256 MiB, `db` 30.73 of 384 MiB. Host 479 of 961 MiB used, against 478 in the ticket 10 baseline (`db` only); swap 168 MiB, against 156 after VM-11. Host at 49%, under the 70% upgrade rule.
+- The production admin password had been forgotten, so it was reset on the VPS (new bcrypt hash, `token_version` raised) before the login test. Supabase was not touched.
+- Next: VM-13 (backups live and alarm proven).

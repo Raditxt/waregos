@@ -160,6 +160,9 @@ Network `internal` hanya boleh berisi `db`, `api`, `backup`, dan `cloudflared`. 
 `backup` hanya muncul selama backup berjalan.
 Subnetnya `10.89.10.0/24`. Kalau subnet diubah, `TRUST_PROXY_CIDRS` ikut diubah.
 
+Cek dari luar ada di `scripts/uji-api-produksi.ps1`, dijalankan di laptop: health, header keamanan,
+CORS, scan port, rate limit login dengan `X-Forwarded-For` palsu, dan login.
+
 ## Uji di laptop
 
 Pakai `deploy/.env.local` (tidak di-commit) dan image yang dibangun dari `main` di GHCR.
