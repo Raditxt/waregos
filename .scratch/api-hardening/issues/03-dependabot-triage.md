@@ -98,3 +98,27 @@ Branch: shared with vps-migration 02 and api-hardening 01/02
   `.scratch/v1-polish/issues/05-chore-deps.md`). `npm audit --package-lock-only`: `next`, `sharp`,
   `postcss` tidak lagi muncul; critical tersisa hanya `cross-spawn` (dev tooling). Setelah merge ke
   `main`, 10 alert critical `next` di tab Security seharusnya tertutup otomatis.
+
+- 2026-12-15 (agent): gerbang sebelum D10 / VM-14 (cutover). Tab Security: 25 alert terbuka
+  (7 high, 12 moderate, 6 low), 0 critical. API alert Dependabot masih 403 dari sesi agent, jadi
+  dipakai `npm audit --package-lock-only` pada `main` 5fbecd8. Isi image dibuktikan seperti
+  7 Des: perintah stage `deps-prod` di `apps/api/Dockerfile` dijalankan apa adanya di folder
+  kosong, untuk `main` 5fbecd8 dan untuk 712a981 (image yang jalan di produksi). Kedua pohon
+  identik (329 paket, versi sama), jadi hasil di bawah berlaku untuk image produksi.
+
+  | Paket (terpasang) | Advisory high | Masuk image API? | Tindakan |
+  |---|---|---|---|
+  | `zod` 3.25.76 | GHSA-mrhx-c7xc-m3w5 | **ya**, dependensi langsung | Sudah diterima 17 Nov (alasan dan pengukuran di atas). Diukur ulang di 5fbecd8, badan terburuk 64 KiB: ± 22–33 ribu elemen, 34–95 ms, heap ± 6–11 MB, semua endpoint ber-array butuh login. Migrasi Zod 4 (PR #33) tetap `chore/deps` langkah 5. |
+  | `effect` 3.21.0 | GHSA-7589-6fvf-x4pw | **ya**, lewat `prisma` CLI → `@prisma/config` | Sudah diterima 30 Nov. Hanya dipakai service `migrate` (one-shot, baca skema lokal), bukan proses API. Hilang saat naik Prisma 7. |
+  | `deepmerge-ts` 7.1.5 | GHSA-ggr8-5vv4-36mx | **ya**, lewat `prisma` CLI → `@prisma/config` | Sudah diterima 17 Nov, sama seperti `effect`. |
+  | `body-parser` 2.3.0 | GHSA-27r3-jxmh-p828 | tidak (lewat CLI `shadcn`) | `chore/deps` (PR #31). |
+  | `follow-redirects` 1.16.1 | GHSA-mrwp-f3q8-3g9p | tidak (lewat `axios` di web) | `chore/deps` (PR #6). |
+  | `systeminformation` 5.33.15 | GHSA-3f7j-7jwc-fxfj | tidak (lewat CLI `shadcn`) | `chore/deps` (PR #8). |
+
+  6 advisory high di lockfile. 7 alert high di GitHub (dicek Raditya di tab Security, filter
+  `is:open severity:high,critical`) = 6 itu + `zod` dihitung dua kali: `zod` #51
+  (`package-lock.json`) dan #1 (`apps/api/package.json`), `effect` #74, `deepmerge-ts` #37,
+  `follow-redirects` #63, `systeminformation` #62, `body-parser` #52. 0 critical.
+  Tidak ada advisory baru di image API sejak 30 Nov; versi ketiga paket tidak berubah.
+  Tidak ada perubahan dependensi, image tidak perlu di-build ulang.
+  **Gerbang D10 / VM-14: lulus, cutover boleh jalan.**
