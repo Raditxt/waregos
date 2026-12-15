@@ -268,3 +268,27 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - healthchecks.io: `waregos-backup` and `waregos-disk` green, disk at 35%.
 - Memory: `api` 88 of 256 MiB, `db` 33 of 384, `cloudflared` 20 of 64. Host 469 of 961 MiB (49%), swap 223 MiB (208 at install). Under the 70% upgrade rule.
 - Stage 5 is done. Next: VM-14 (cutover).
+
+## 2026-12-15: Cutover to app.waregos.com (VM-14, done)
+
+- Cutover session on 2026-12-15, 11:23–11:48Z (18:23–18:48 WIB): 23/23 checks passed.
+- The VPS stays at image `712a981` (API and backup). `CORS_ORIGINS` has been `https://app.waregos.com,https://waregos.pages.dev` since VM-12, so the API was not recreated. Preflight: both origins allowed, a foreign origin rejected.
+- ADR 0008 re-checked right before the cutover: `docker compose config` has no `ports`, no container port is published to the host, the only public listener is SSH on 22, nothing listens on 3001 or 5432, and the internal network holds only `db`, `api` and `cloudflared`.
+- **Decision: no new dump from Supabase.**
+- Reason: the Supabase data has been frozen since 13 Nov and the freeze dump is already restored on the VPS (VM-11). A second dump would hold the same data.
+- **Decision: the fallback point is a manual backup taken right before the cutover, not the old web.**
+- Reason: Railway is already gone, so pointing the web back at the old API is not an option. The manual backup `waregos-20261215-112341Z.dump.age` (43,907 bytes) went to the R2 production bucket before the web was switched.
+- Cloudflare Pages: the Production env has `NEXT_PUBLIC_API_URL=https://api.waregos.com/api` (Preview left empty on purpose). The custom domain `app.waregos.com` is active (certificate valid until 13 Feb 2027). Automatic production deployments for `main` are **on**.
+- **Decision: the first production deploy went through a temporary deploy hook.**
+- Reason: "Retry deployment" on an old deployment rebuilds that old commit, not the current `main`. A deploy hook built `main` at `2210cf6`; the hook was deleted right after use.
+- The bundles on `app.waregos.com` and `waregos.pages.dev` contain `https://api.waregos.com/api` and no `railway.app`. `/login/` returns 200 with the security headers.
+- Smoke test on `app.waregos.com`: admin login, dashboard, products and reports. A cashier account was created. Test product `TEST Cutover` (sell price 1,000), purchase `PRC-20261215-8964C0D4` (1 × 800), CASH sale `TRX-20261215-81D00E51` (Rp1,000) at 18:41 WIB; stock went 0 → 1 → 0. The product was then deactivated (the delete icon is a soft delete, `is_active=false`; the UI has no active toggle).
+- The cashier sees no buy price, unit cost or per-product profit. Daily profit on the dashboard is still visible (open decision in `CLAUDE.md`).
+- Admin login through `waregos.pages.dev` works. The audit log has the admin and cashier LOGIN rows with public IPs. The console shows no red errors, only CSP Report-Only warnings (`connect-src` still lists Railway; fixed in `.scratch/v1-polish/` 04).
+- UptimeRobot: a new monitor for `https://app.waregos.com/login/` (every 5 minutes) is Up. The API monitor stays.
+- Memory after the cutover: host 488 of 961 MiB, `api` 85 of 256, `db` 45 of 384, `cloudflared` 24 of 64, swap 7 MiB, disk 35%.
+- Note: the first purchase save took about 6 seconds. Compare with the G1-01 measurement.
+- **Decision (Raditya, 15 Dec): the test data does not stay.**
+- Reason: reports, the stock ledger and dead stock should start clean at the opening stock. The rows are deleted once with manual SQL before the opening stock on 27–28 Dec (`.scratch/vps-migration/issues/16-hapus-data-uji-cutover.md`). This is a recorded exception to the immutable purchase rule: the rows are test data, not store transactions. `activity_logs` are kept.
+- Check session on 2026-12-15 at 21:54Z (16 Dec, 04:54 WIB): 2/2 passed. The first scheduled run after the test sale (00:00 WIB slot on 16 Dec) succeeded at 00:20 WIB; `waregos-20261215-172056Z.dump.age` (45,435 bytes, up from 43,907 because of the test data) is in the R2 production bucket. Memory: host 516 of 961 MiB, `api` 105 of 256, swap 11 MiB, disk 35%.
+- Stage 6 is done. Production is now the web on `app.waregos.com` (Pages, auto-deploy on) and the API plus Postgres on the VPS. Railway and Supabase are no longer used and are retired in VM-15. Next: ticket 16 before the opening stock.
