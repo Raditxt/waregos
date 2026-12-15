@@ -1,7 +1,7 @@
 # Waregos
 
 > 🚧 **Masih dalam pengerjaan, belum go-live.** Fitur aplikasi sudah jadi dan sudah diuji di laptop.
-> Saat ini hosting sedang dipindah ke VPS. Target v1 selesai: pertengahan Januari 2027.
+> Hosting sudah pindah ke VPS (cutover 15 Des 2026). Target v1 selesai: pertengahan Januari 2027.
 
 Sistem kasir (POS) dan manajemen stok berbasis web untuk toko kelontong. Dibuat untuk dan akan
 dipakai langsung di **Toko Rabay Orange**, toko keluarga saya.
@@ -107,12 +107,12 @@ di [`docs/adr/`](docs/adr/).
 - IP klien hanya dipercaya dari subnet proxy yang ditentukan (ADR 0008), dengan tes otomatis.
 - Repo dibuat publik setelah seluruh riwayat git dipindai `gitleaks` dan bersih.
 
-**Operasional** (sebagian sudah jalan, sebagian sedang disiapkan, lihat [Progres](#progres-sejauh-ini))
+**Operasional** (jalan di produksi sejak cutover 15 Des 2026, lihat [Progres](#progres-sejauh-ini))
 
 - Image Docker dibangun di GitHub Actions, diberi tag SHA commit, dan dirilis manual (ADR 0006).
 - Backup database dienkripsi dengan `age` sebelum keluar dari server, dikirim ke Cloudflare R2
   dengan *bucket lock* 30 hari, dan dipantau healthchecks.io (ADR 0007).
-- Cutover ke server baru baru boleh dilakukan setelah **restore drill** lolos: backup sungguhan
+- Cutover ke server baru baru dilakukan setelah **restore drill** lolos: backup sungguhan
   dipulihkan ke database kosong, lalu API dijalankan dan dicoba login di atasnya.
 - Server tanpa port web terbuka; API diakses lewat Cloudflare Tunnel (ADR 0005).
 
@@ -132,10 +132,11 @@ Browser (admin / kasir, laptop atau HP)
    └──▶ API: Fastify (Node.js) ──▶ PostgreSQL
 ```
 
-- **Saat ini:** web di Cloudflare Pages, API di Railway, database di Supabase. Produksi masih
-  menjalankan versi sebelum fitur restock, dan hanya berisi data katalog.
-- **Setelah cutover (sedang dikerjakan):** API dan PostgreSQL di satu VPS dengan Docker Compose,
-  diakses lewat Cloudflare Tunnel di `api.waregos.com`; web di `app.waregos.com`.
+- **Saat ini (sejak cutover 15 Des 2026):** web di Cloudflare Pages (`app.waregos.com`, di-deploy
+  otomatis dari `main`); API dan PostgreSQL di satu VPS dengan Docker Compose, diakses lewat
+  Cloudflare Tunnel di `api.waregos.com`. Produksi baru berisi data katalog sampai input stok awal.
+- **Sebelum cutover:** web di Cloudflare Pages, API di Railway, database di Supabase. Keduanya
+  sudah tidak dipakai dan dipensiunkan Januari 2027.
 
 Diagram lengkap, alur request, dan aturan domain: [`docs/architecture.md`](docs/architecture.md).
 
@@ -159,12 +160,11 @@ Diagram lengkap, alur request, dan aturan domain: [`docs/architecture.md`](docs/
 | Uji kegunaan pertama dengan kasir (G1) | ✅ lolos, perbaikan jadi tiket |
 | Beli VPS dan domain, hardening server | ✅ selesai |
 | Stack Docker Compose, job backup, restore drill (diuji di laptop dan bucket uji) | ✅ selesai |
-| Pasang stack di VPS, pindahkan data, API live, backup live | 🔄 sedang dikerjakan |
-| Cutover (web dan API pindah ke domain baru) | ⏳ target 8–14 Des 2026 |
+| Pasang stack di VPS, pindahkan data, API live, backup live | ✅ selesai |
+| Cutover (web dan API pindah ke domain baru) | ✅ 15 Des 2026 |
 | Input stok awal dan uji paralel dengan buku catatan (1–2 minggu) | ⏳ Des 2026–Jan 2027 |
 
-Input katalog produk asli ke produksi berhenti sementara sampai cutover, karena hosting API lama
-sudah berakhir.
+Sampai input stok awal (27–28 Des 2026), produksi hanya menerima data katalog.
 
 v1 dianggap selesai kalau **uji paralel** lolos: selisih kas dan stok kecil, dan kasir sudah bisa
 memakai POS tanpa buku catatan. Rincian per tahap: [`docs/roadmap.md`](docs/roadmap.md).
@@ -266,8 +266,8 @@ docs/          Roadmap, riwayat, arsitektur, runbook, dan ADR
 
 **Waregos** is a web-based point-of-sale and inventory system for a single family-run grocery
 store in Indonesia. It is a personal project, built for real use and **not live yet**: the features
-are done and tested locally, and the hosting is being moved to a VPS before the v1 go-live
-(target: mid-January 2027).
+are done, the hosting moved to a VPS on 15 Dec 2026, and the v1 go-live follows a parallel run
+with the paper notebook (target: mid-January 2027).
 
 - **Problem:** small shops lose money in ways nobody sees: expired goods on the shelf, stock
   that hasn't sold in months, and cash that doesn't match sales at the end of the day.

@@ -24,7 +24,7 @@ Production is touched only by Raditya, by hand. These rules override any task in
 
 ## Current state (read before planning)
 
-- Before planning or touching production, read `docs/roadmap.md` "Rules until cutover" and "Next action".
+- Before planning or touching production, read `docs/roadmap.md` "Production rules (after cutover, 2026-12-15)" and "Next action".
 - History and reasons: `docs/history.md`. Final decisions: `docs/adr/`. Tickets: `.scratch/<feature>/`.
 - Update `docs/roadmap.md` when a stage or ticket is finished.
 
@@ -72,7 +72,7 @@ docker compose -f docker-compose.rehearsal.yml --env-file .env.rehearsal up --bu
 
 ## Architecture
 
-npm workspaces monorepo: `apps/api` (Fastify 5 REST API, Prisma, JWT, Zod), `apps/web` (Next.js 16 static export, client-only), `packages/database` (Prisma schema, migrations, seed), `packages/types`, `packages/utils`, `deploy/` (VPS stack). Full folder map, request flow, domain rules and deploy diagrams (now vs after cutover): **`docs/architecture.md`**. Domain terms: `GLOSSARY.md`.
+npm workspaces monorepo: `apps/api` (Fastify 5 REST API, Prisma, JWT, Zod), `apps/web` (Next.js 16 static export, client-only), `packages/database` (Prisma schema, migrations, seed), `packages/types`, `packages/utils`, `deploy/` (VPS stack). Full folder map, request flow, domain rules and deploy diagrams (now, plus the pre-cutover setup as history): **`docs/architecture.md`**. Domain terms: `GLOSSARY.md`.
 
 Rules agents most often need while coding (details in `docs/architecture.md`):
 

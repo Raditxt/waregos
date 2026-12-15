@@ -111,19 +111,7 @@ The GitHub Actions backup reads `PG_MAJOR`, `AGE_RECIPIENT` (repository variable
 
 ## Deployment
 
-### Now (until cutover)
-
-```mermaid
-flowchart LR
-  browser[Browser] --> pages[Cloudflare Pages<br/>web, pinned to a pre-restock deployment]
-  browser --> railway[Railway<br/>API, pre-restock code]
-  railway --> supabase[(Supabase Postgres<br/>all migrations)]
-  gha[GitHub Actions<br/>daily encrypted backup] --> supabase
-```
-
-`main` is ahead of production. Web auto-deploy is off; production receives catalog data only. See `docs/roadmap.md` for the current state.
-
-### After cutover (ADR 0005–0008)
+### Now (since cutover on 2026-12-15, ADR 0005–0008)
 
 ```mermaid
 flowchart LR
@@ -137,10 +125,16 @@ flowchart LR
   end
   backup -- age-encrypted --> r2[(Cloudflare R2<br/>bucket lock)]
   backup -- ping --> hc[healthchecks.io]
+  main[main branch] -- auto-deploy --> app
   gha[GitHub Actions] -- images --> ghcr[GHCR]
   ghcr -. pulled by hand .-> api
 ```
 
+- The web is built from `main` by Cloudflare Pages with `NEXT_PUBLIC_API_URL=https://api.waregos.com/api`. Production auto-deploy is on, so every merge into `main` goes live on the web right away; the API is released by hand and can lag behind `main`. `waregos.pages.dev` serves the same build and is also allowed by `CORS_ORIGINS`.
 - No inbound web ports and no DNS record pointing at the server. The API and Postgres are reachable only on the internal Compose network (ADR 0008).
 - Images are built in GitHub Actions and tagged with the full commit SHA. Releases are manual: backup, migrate, change `API_IMAGE_TAG`, `pull && up -d` (ADR 0006, `deploy/README.md`).
-- Backups are `age`-encrypted, shipped to R2 and watched by healthchecks.io; cutover is gated by a passed restore drill (ADR 0007).
+- Backups are `age`-encrypted, shipped to R2 and watched by healthchecks.io; the cutover was gated by a passed restore drill (ADR 0007).
+
+### Before cutover (history, until VM-15)
+
+Until 2026-12-15 the web on Pages (auto-deploy off) talked to the API on Railway, backed by Supabase Postgres, with a daily encrypted backup from GitHub Actions. Railway stopped around 2026-11-14 and the Supabase data has been frozen since 2026-11-13. Both are retired in VM-15; see `docs/history.md`.

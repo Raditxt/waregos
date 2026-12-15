@@ -1,21 +1,20 @@
 # Roadmap
 
-Last updated: 2026-12-15. Owner: Raditya. Update this file when a stage finishes.
+Last updated: 2026-12-16. Owner: Raditya. Update this file when a stage finishes.
 
 ## Where we are
 
-- Restock policy (M1) is finished, tested locally and merged to `main` (`38117c5`, 2026-11-02).
-- Production database (Supabase) has all 14 migrations. Production API (Railway) and web (Cloudflare Pages) still run the pre-restock code; web auto-deploy is off.
+- **Cutover done on 2026-12-15 (VM-14).** Production is now the web on `app.waregos.com` (Cloudflare Pages, built from `main`, production auto-deploy **on**) and the API plus Postgres on the Nevalite VPS behind the tunnel at `api.waregos.com`. Railway and Supabase are no longer used; they are retired in VM-15 (January).
+- Restock policy (M1) is finished and merged to `main` (`38117c5`, 2026-11-02); production runs it since the cutover.
 - **Host changed on 2026-12-02** (ADR 0005, revision 2026-12-02): the Biznet NEO Lite MS 4.2 is not renewed (price went up, term ends 2026-12-09) and TahuHak does not use the Waregos server. Production moves to **Nevacloud Nevalite 1GB** (Jakarta, Rp48.000/month Pay as You Go, Ubuntu 24.04 LTS, 1 vCPU, 1 GB RAM, 20 GB NVMe), bought 2026-12-02 with SSH key-only login. Nothing was running on the Biznet VPS yet beyond hardening, so nothing moves off it.
 - Domain `waregos.com` bought 2026-11-11 at Cloudflare Registrar. Subdomains and the no-DNS-to-IP rule are in ADR 0005.
-- Railway's credit ends around **2026-11-14** and will **not** be paid. Catalog entry stops until cutover. Data stays in Supabase and the daily backup keeps running.
+- Railway's credit ended around 2026-11-14 and was not paid. Supabase data was frozen on 2026-11-13; the freeze dump is what the VPS runs on.
 - Cutover is gated by working R2 backups and a passed restore drill (stage 5), not by the domain.
 - Target: v1 done when the parallel run passes, around 2027-01-12. December runs on the daily schedule below (one date = one session).
 - Deploy stack, backups and client IP decided 2026-11-13 (ADR 0006, 0007, 0008). Tickets: `.scratch/vps-migration/` and `.scratch/api-hardening/` (cutover gate).
 - Code PRs are merged to `main` per phase; production only runs images built from `main`.
-- Done so far: freeze dump (VM-01, 2026-11-15), Compose stack (VM-04, 2026-11-16), image build workflow (VM-03) and `TRUST_PROXY_CIDRS` (VM-02) plus `.scratch/api-hardening/` 01–03 (2026-11-17, merged to `main` in PR #12 and #13; first image `waregos-api:d7da86a…` built). On 2026-11-24: backup job (VM-05) closed after a run against the real R2 test bucket, cloud accounts (VM-09: R2 production bucket with lock, healthchecks.io checks, tunnel, public GHCR packages) closed, and the last VM-03 check (pull from the VPS without logging in) verified. On 2026-11-25: restore drill script and runbook (VM-06) closed after a drill against the R2 test bucket with the production `age` key passed. On 2026-11-30: local rehearsal of the stack on the laptop (VM-08) passed and closed. On 2026-12-07: hardening of the Nevalite server (D2) done, all checks passed after a reboot; VM-10a finished (PR #29) and VM-10 done on the VPS (`db` healthy, roles bootstrapped, no migrate, memory baseline recorded, disk check timer installed and its alarm tested). On 2026-12-08: VM-10b done. A backup of a throwaway database on the VPS, holding one year of dummy data, was restored on the laptop with identical row counts; the throwaway database was then dropped, and the production database is still empty. The backup peaked at about 100 of 128 MiB. On 2026-12-09: VM-11 done. The freeze dump was restored on the VPS as `waregos_owner` with exactly one expected error, `prisma migrate status` shows 14 migrations up to date, row counts match ticket 01, and `waregos_app` and `waregos_backup` read every table without manual grants. A backup of the real data came to 44 KB and peaked at about 60 of 128 MiB. On 2026-12-11: VM-12 done. The API is live on `api.waregos.com` through the tunnel, ADR 0008 proofs 2 and 3 passed, and UptimeRobot monitors `/health` (alarm tested). The web still talks to Railway until cutover. On 2026-12-14 and 2026-12-15: VM-13 done. Backups of the production database go to the production R2 bucket every 6 hours; the alarm email was proven (DOWN and UP) and 6 consecutive scheduled runs succeeded by 15 Dec. The restore drill from a production R2 object passed on the laptop on 14 Dec (row counts identical to the VPS, 14 migrations up to date, admin login OK), so the cutover gate is open.
-- Next action: Raditya: VM-14 (cutover). Follow the December schedule below.
-- Stage 5 left: nothing (**done** 15 Dec).
+- Done so far: freeze dump (VM-01, 2026-11-15), Compose stack (VM-04, 2026-11-16), image build workflow (VM-03) and `TRUST_PROXY_CIDRS` (VM-02) plus `.scratch/api-hardening/` 01–03 (2026-11-17, merged to `main` in PR #12 and #13; first image `waregos-api:d7da86a…` built). On 2026-11-24: backup job (VM-05) closed after a run against the real R2 test bucket, cloud accounts (VM-09: R2 production bucket with lock, healthchecks.io checks, tunnel, public GHCR packages) closed, and the last VM-03 check (pull from the VPS without logging in) verified. On 2026-11-25: restore drill script and runbook (VM-06) closed after a drill against the R2 test bucket with the production `age` key passed. On 2026-11-30: local rehearsal of the stack on the laptop (VM-08) passed and closed. On 2026-12-07: hardening of the Nevalite server (D2) done, all checks passed after a reboot; VM-10a finished (PR #29) and VM-10 done on the VPS (`db` healthy, roles bootstrapped, no migrate, memory baseline recorded, disk check timer installed and its alarm tested). On 2026-12-08: VM-10b done. A backup of a throwaway database on the VPS, holding one year of dummy data, was restored on the laptop with identical row counts; the throwaway database was then dropped, and the production database is still empty. The backup peaked at about 100 of 128 MiB. On 2026-12-09: VM-11 done. The freeze dump was restored on the VPS as `waregos_owner` with exactly one expected error, `prisma migrate status` shows 14 migrations up to date, row counts match ticket 01, and `waregos_app` and `waregos_backup` read every table without manual grants. A backup of the real data came to 44 KB and peaked at about 60 of 128 MiB. On 2026-12-11: VM-12 done. The API is live on `api.waregos.com` through the tunnel, ADR 0008 proofs 2 and 3 passed, and UptimeRobot monitors `/health` (alarm tested). The web still talks to Railway until cutover. On 2026-12-14 and 2026-12-15: VM-13 done. Backups of the production database go to the production R2 bucket every 6 hours; the alarm email was proven (DOWN and UP) and 6 consecutive scheduled runs succeeded by 15 Dec. The restore drill from a production R2 object passed on the laptop on 14 Dec (row counts identical to the VPS, 14 migrations up to date, admin login OK), so the cutover gate is open. On 2026-12-15: VM-14 done. `app.waregos.com` is live on Pages with `NEXT_PUBLIC_API_URL=https://api.waregos.com/api`, the first production deploy (`main` at `2210cf6`) went through a temporary deploy hook, admin and cashier flows passed on the new domain (cashier sees no cost data), and UptimeRobot watches `/login/`. The fallback point was a manual backup taken right before the switch. Test data from the smoke test (`TEST Cutover`, one purchase, one sale) is still in production until ticket 16.
+- Next action: Raditya: `.scratch/vps-migration/issues/16-hapus-data-uji-cutover.md` (delete the cutover test data with SQL) before the opening stock on 27–28 Dec. Everything else follows the December schedule below.
 
 ## Scope rule (2026-12-02)
 
@@ -37,7 +36,7 @@ Last updated: 2026-12-15. Owner: Raditya. Update this file when a stage finishes
 | 10 Dec | API live on `api.waregos.com` (**done 11 Dec**) | VM-12 |
 | 11 Dec | Backups live + alarm proven (**done**: alarm 14 Dec, 6 scheduled runs proven 15 Dec) | VM-13 |
 | 12 Dec | Restore drill from **production** R2 (**cutover gate**) (**done 14 Dec**) | VM-13 |
-| 13 Dec | Cutover | VM-14 |
+| 13 Dec | Cutover (**done 15 Dec**) | VM-14 |
 | 14 Dec | Starts with **measuring G1-01 on the production build (about 30 min)**, then **grilling G1-05 (about 1 h)** before any code, then friendlier CRUD + hide QRIS from POS | G1-01, G1-05, `.scratch/v1-polish/` 02 |
 | 15 Dec | CSP headers (`apps/web/public/_headers`): Report-Only, check the console, then enforce | `.scratch/v1-polish/` 04 |
 | 16 Dec | `chore/deps` (validated locally: typecheck + build); step 4 (Next) already done 8 Dec | `.scratch/v1-polish/` 05 |
@@ -69,14 +68,14 @@ Last updated: 2026-12-15. Owner: Raditya. Update this file when a stage finishes
 
 | # | Stage | Dates | Status |
 |---|---|---|---|
-| A | Catalog entry (paused until cutover) | resumes after 13 Dec | paused |
+| A | Catalog entry (paused until cutover) | resumes after 13 Dec | open (cutover done 15 Dec) |
 | B | Try new features on the laptop | any time | open |
 | 1 | Buy VPS and domain (domain 2026-11-11; Nevalite 2026-12-02) | 2 Dec | done |
 | 2 | Server setup (hardening, Docker, stack, roles) | 3–6 Dec | done (D2 hardening + Docker, VM-10a and VM-10 done 7 Dec; VM-10b done 8 Dec) |
 | 3 | Move data (freeze dump done 2026-11-15; restore on the VPS) | 7 Dec | done (freeze dump 15 Nov; restored on the VPS 9 Dec) |
 | 4 | API live | 10 Dec | done (VM-12, 11 Dec) |
 | 5 | Backups + restore drill (**cutover gate**, ADR 0007) | 11–12 Dec | done (VM-05, 06, 07 done; VM-13 alarm and drill 14 Dec, scheduled runs proven 15 Dec) |
-| 6 | Cutover | 13 Dec | open |
+| 6 | Cutover | 13 Dec | done (VM-14, 15 Dec; test data cleanup in ticket 16) |
 | 7 | Retire old hosting | January 2027 | open |
 | 8 | Go-live prep (features and polish, freeze 24 Dec, demo, cashier account, guide) | 14–26 Dec | open |
 | 9 | Stock count and opening stock | 27–28 Dec | open |
@@ -85,7 +84,7 @@ Last updated: 2026-12-15. Owner: Raditya. Update this file when a stage finishes
 ## Risks being watched
 
 - **Time.** One session per date in December. When something slips, the dates move; backups, the alarm and the restore drill are never cut.
-- **Gap after Railway stops.** Pause the API monitor in UptimeRobot so it does not alarm for nothing. Supabase free projects can pause after 7 days without activity; if that happens, restore the project from the Supabase dashboard before taking the dump.
+- ~~**Gap after Railway stops.**~~ **Closed 15 Dec 2026 by the cutover (VM-14).** Pause the API monitor in UptimeRobot so it does not alarm for nothing. Supabase free projects can pause after 7 days without activity; if that happens, restore the project from the Supabase dashboard before taking the dump.
 - **Year-end holidays.** Christmas and New Year fall inside stages 9–10; the parallel run may need to be extended.
 - **1 GB RAM.** Memory steadily above 70% or regular swap use means upgrading to Nevalite 2GB, not squeezing limits.
 - **Cashier adoption.** The cashier has to actually use the POS instead of the notebook; the parallel run is where this shows.
@@ -98,15 +97,15 @@ Last updated: 2026-12-15. Owner: Raditya. Update this file when a stage finishes
 - Upgrade rule: memory steadily above 70% or swap used regularly means upgrading to Nevalite 2GB, not squeezing limits.
 - No provider snapshots; backups go to R2 (ADR 0007).
 
-## Rules until cutover
+## Production rules (after cutover, 2026-12-15)
 
-- Cloudflare production auto-deploy stays off.
-- Production gets catalog data only. Prefix any test product with `TEST `.
-- Daily backup workflow and UptimeRobot stay on.
+- Every merge into `main` deploys the production web on `app.waregos.com` right away (Cloudflare Pages auto-deploy is on). Merge only what may go live.
+- API releases stay manual: backup, migrate, change `API_IMAGE_TAG`, `pull && up -d` (ADR 0006, `deploy/README.md`). The web on `main` can be ahead of the API in production.
+- Until the opening stock (27–28 Dec), production takes catalog data only. Prefix any test product with `TEST ` and note it so it is deleted (like ticket 16).
 - If something wrong lands in production, note what and when. Do not "fix" it with a counter-entry; it is cleaned up with SQL later.
-- Production is the **Nevalite 1GB** server only (ADR 0005, revision 2026-12-02). The Biznet VPS is not renewed and gets no Waregos data; nothing else runs on the Nevalite server.
-- Cutover (VM-14) waits for the production restore drill (VM-13). If anything slips, move the dates; never skip backups, the alarm or the drill.
-- The demo (Render + Neon) is built only after cutover, with dummy data, and shares nothing with production.
+- Backups every 6 hours to R2, the healthchecks.io alarms and UptimeRobot (web and API) stay on.
+- Production is the **Nevalite 1GB** server only (ADR 0005, revision 2026-12-02). Nothing else runs on it. Railway and Supabase hold no live data and are retired in VM-15.
+- The demo (Render + Neon) uses dummy data only and shares nothing with production.
 - No QRIS work in v1. Packaging and tiered pricing are v1 scope (17–21 Dec); feature freeze is 24 Dec.
 
 ## `chore/deps` (after cutover, one step at a time)
