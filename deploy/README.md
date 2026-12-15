@@ -98,6 +98,14 @@ systemctl list-timers waregos-backup.timer   # jadwal berikutnya
 journalctl -u waregos-backup.service -n 50   # log run terakhir
 ```
 
+Uji jalur alarm sekali (harus ada email dari healthchecks), lalu kembalikan. Jalankan sebelum timer
+dinyalakan atau di antara dua slot, supaya hitungan run terjadwal berturut-turut tidak rusak:
+
+```sh
+dc --profile ops run --rm --no-deps -T -e PGPASSWORD=salah-uji-alarm backup   # harus GAGAL di "koneksi database", email DOWN
+sudo systemctl start waregos-backup.service                                   # run normal, check hijau lagi, email UP
+```
+
 Setelah unit di `repo/deploy/systemd/` berubah, ulangi `install` dan `daemon-reload`.
 
 Membuktikan backup bisa dipulihkan (sebelum cutover, tiap bulan, setelah naik versi major

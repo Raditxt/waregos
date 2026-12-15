@@ -239,3 +239,32 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - Memory with the full stack idle: `cloudflared` 15.77 of 64 MiB, `api` 37.23 of 256 MiB, `db` 30.73 of 384 MiB. Host 479 of 961 MiB used, against 478 in the ticket 10 baseline (`db` only); swap 168 MiB, against 156 after VM-11. Host at 49%, under the 70% upgrade rule.
 - The production admin password had been forgotten, so it was reset on the VPS (new bcrypt hash, `token_version` raised) before the login test. Supabase was not touched.
 - Next: VM-13 (backups live and alarm proven).
+
+## 2026-12-14: Restore drill from production R2 (VM-13 part 2, passed)
+
+- This is the cutover gate. Raditya ran the drill on the laptop with a wizard: 9/9 checks passed in about 10 minutes.
+- Backup: `waregos-20261213-231803Z.dump.age` (43,907 bytes, the first scheduled run of the VPS timer, 6.4 hours old when pulled), taken from the R2 **production** bucket with the read-only laptop token. The next scheduled object (`waregos-20261214-052934Z`) was 0.2 hours old, so the timer was running.
+- Images: API and backup `712a981`, Postgres `17.11-bookworm`.
+- Restore as `waregos_owner`: 109 TOC lines, exactly one expected error (`schema "public" already exists`), `pg_restore` exit 1.
+- `prisma migrate status`: 14 migrations, up to date.
+- Row counts: 14 tables, identical to the VPS (counted at 05:31:52Z): `users` 1, `categories` 9, `units` 7, `products` 18, `activity_logs` 80, `_prisma_migrations` 14, every transaction table 0.
+- Admin login through the API: OK, `/api/auth/me` 200. `down -v` left nothing behind.
+- Notes:
+  1. The wizard hit a Windows PowerShell 5.1 bug (double quotes inside docker arguments were cut). It was a wizard bug, not a runbook bug.
+  2. The VPS shell has no `dc` alias, so the VPS comparison line in `docs/restore-drill.md` step 5 now uses the full `docker compose` command.
+  3. The first attempt mistyped the production bucket name (403) and was corrected.
+
+## 2026-12-15: Production backups live, alarm proven (VM-13 part 1, done)
+
+- Install session on 2026-12-13, 20:56–20:59Z (Mon 14 Dec, 03:56–03:59 WIB): 11/11 checks passed. The VPS image stays at `712a981`.
+- The production credentials (VPS R2 token with Object Read & Write on the production bucket only, the bucket, and the `waregos-backup` ping URL) went into the VPS `.env` (0600). VM-10b and VM-11 had only used the test bucket, held in memory.
+- `waregos-backup.service` and `.timer` were installed from the repo unchanged.
+- Manual run through `systemctl start`: `waregos-20261213-205757Z.dump.age`, 43,907 bytes, 109 TOC lines, 6 seconds. The object showed up in R2 and the `waregos-backup` check turned green.
+- Incident: the first attempt failed at the R2 upload with 403, because the access key typed in did not belong to the VPS token. Retyping the VPS token's key fixed it. That failed run also sent `/fail`, so a DOWN email went out.
+- Alarm test at 20:58:21Z: one `docker compose run` with a wrong `PGPASSWORD` (only for that run; `.env` was not changed) failed at the database connection step (exit 2), and the DOWN email arrived. A recovery run through `systemctl` at 20:58:54Z succeeded, and the UP email arrived.
+- **Decision: test the alarm before turning on the timer.**
+- Reason: the deliberate failure must not interrupt the consecutive scheduled runs the ticket counts. The timer was enabled after the alarm test (Mon 14 Dec, 03:59 WIB). The test is now in `deploy/README.md` (run it before the timer is on, or between two slots).
+- Check session on 2026-12-15 at 09:48Z: 8/8 passed. 6 consecutive scheduled runs succeeded with 0 failures (06:18, 12:29 and 18:20 WIB on 14 Dec; 00:23, 06:01 and 12:18 WIB on 15 Dec), each 1–29 minutes after its 00/06/12/18 slot, 338–376 minutes apart. Every `.age` was 43,907 bytes and all six objects are in R2.
+- healthchecks.io: `waregos-backup` and `waregos-disk` green, disk at 35%.
+- Memory: `api` 88 of 256 MiB, `db` 33 of 384, `cloudflared` 20 of 64. Host 469 of 961 MiB (49%), swap 223 MiB (208 at install). Under the 70% upgrade rule.
+- Stage 5 is done. Next: VM-14 (cutover).
