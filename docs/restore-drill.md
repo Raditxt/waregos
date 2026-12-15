@@ -135,10 +135,11 @@ drill cp scripts/row-counts.sql db:/tmp/row-counts.sql
 drill exec db psql -U postgres -d waregos -X -A -F ' ' -t -f /tmp/row-counts.sql | Tee-Object "$drillDir\$($backup.BaseName)-laptop.txt"
 ```
 
-Pembanding dari VPS, dijalankan Raditya **di VPS** sesegera mungkin (bash, dari `/srv/waregos`):
+Pembanding dari VPS, dijalankan Raditya **di VPS** sesegera mungkin (bash, dari `/srv/waregos`;
+alias `dc` belum tentu ada di shell VPS, jadi pakai perintah lengkap):
 
 ```sh
-dc exec -T db psql -U postgres -d waregos -X -A -F ' ' -t < repo/scripts/row-counts.sql
+docker compose -f repo/deploy/compose.yaml --env-file .env exec -T db psql -U postgres -d waregos -X -A -F ' ' -t < repo/scripts/row-counts.sql
 ```
 
 Lolos kalau:
