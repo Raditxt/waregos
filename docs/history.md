@@ -293,3 +293,11 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - Check session on 2026-12-15 at 21:54Z (16 Dec, 04:54 WIB): 2/2 passed. The first scheduled run after the test sale (00:00 WIB slot on 16 Dec) succeeded at 00:20 WIB; `waregos-20261215-172056Z.dump.age` (45,435 bytes, up from 43,907 because of the test data) is in the R2 production bucket. Memory: host 516 of 961 MiB, `api` 105 of 256, swap 11 MiB, disk 35%.
 - Stage 6 is done. Production is now the web on `app.waregos.com` (Pages, auto-deploy on) and the API plus Postgres on the VPS. Railway and Supabase are no longer used and are retired in VM-15. Next: ticket 16 before the opening stock.
 - 2026-12-21 (09:42 WIB): ticket 16 done. A wizard on the server first checked that production held no transactions, purchases, stock movements or debt besides the test data, took a manual backup (`waregos-20261221-024248Z.dump.age`, 45,435 bytes, in R2), ran the ticket SQL once with `ROLLBACK` as a dry run, then with `COMMIT`. Row counts: products 19 → 18, transactions, purchases and stock movements 0, `activity_logs` unchanged at 91. Running the SQL again aborts. The admin dashboard for 15 Dec is empty. Production starts the opening stock clean.
+
+## 2026-12-21: Slow product save measured (G1-01, closed)
+
+- Local production build (API built with `tsup`, `NODE_ENV=production`, Postgres on localhost), 5 saves each: `POST /api/products` 10–18 ms, `POST /api/purchases` with one item 17–33 ms.
+- Production (`app.waregos.com`, admin on a laptop browser), 5 real products: 356, 228, 290, 197 and 477 ms, measured in the browser. The dialog closes as soon as the one POST returns.
+- **Decision: G1-01 is closed as a dev-mode artefact.**
+- Reason: the 3–5 s in the 15 Nov test came from `next dev` + `tsx watch` compiling on demand. Every production save is under the 1 s threshold, so no fix is needed and the 11 Jan slot is free.
+- Note: the 6 s first purchase save at the cutover (15 Dec) has not been reproduced, since there is no real purchase yet. Glance at it during the opening stock on 27–28 Dec; if it is slow again, open a new ticket.

@@ -37,7 +37,7 @@ Last updated: 2026-12-21. Owner: Raditya. Update this file when a stage finishes
 | 11 Dec | Backups live + alarm proven (**done**: alarm 14 Dec, 6 scheduled runs proven 15 Dec) | VM-13 |
 | 12 Dec | Restore drill from **production** R2 (**cutover gate**) (**done 14 Dec**) | VM-13 |
 | 13 Dec | Cutover (**done 15 Dec**) | VM-14 |
-| 14 Dec | Starts with **measuring G1-01 on the production build (about 30 min)**, then **grilling G1-05 (about 1 h)** before any code, then friendlier CRUD + hide QRIS from POS | G1-01, G1-05, `.scratch/v1-polish/` 02 |
+| 14 Dec | Starts with **measuring G1-01 on the production build (about 30 min)** (**done 21 Dec: under 1 s, ticket closed**), then **grilling G1-05 (about 1 h)** before any code, then friendlier CRUD + hide QRIS from POS | G1-01, G1-05, `.scratch/v1-polish/` 02 |
 | 15 Dec | CSP headers (`apps/web/public/_headers`): Report-Only, check the console, then enforce | `.scratch/v1-polish/` 04 |
 | 16 Dec | `chore/deps` (validated locally: typecheck + build); step 4 (Next) already done 8 Dec | `.scratch/v1-polish/` 05 |
 | 17 Dec | Grilling: packaging (box/pcs) → ADR | `.scratch/kemasan-harga/` 01 |
@@ -57,7 +57,7 @@ Last updated: 2026-12-21. Owner: Raditya. Update this file when a stage finishes
 - CI (typecheck + build) and branch protection on `main` (`.scratch/ci-readiness/` 02).
 - VM-15: retire Railway and Supabase.
 - 5 Jan: starts with grilling G1-03/04 (about 1 h), then theme + shop identity (G1-03, G1-04). Swapped with the web error pages, which moved to 23 Dec so they land before the feature freeze; the theme is cosmetic and can wait.
-- 11 Jan: slow product save (G1-01), only if the 14 Dec measurement shows 1 s or more. Under 1 s closes the ticket and frees this slot. If it is still slow, the fix swaps with the write-off loss report: G1-01 moves to 22 Dec and the report to 11 Jan (approved by the PM on 9 Dec).
+- 11 Jan: **free** (G1-01 closed 21 Dec, product save 197–477 ms in production). Original plan: slow product save (G1-01), only if the 14 Dec measurement shows 1 s or more. Under 1 s closes the ticket and frees this slot. If it is still slow, the fix swaps with the write-off loss report: G1-01 moves to 22 Dec and the report to 11 Jan (approved by the PM on 9 Dec).
 - `docs/disaster-recovery.md`.
 - Sales listing on Fastwork/Fiverr at the start of January; first client only after the parallel run passes (about 12 Jan).
 - Tiered pricing, if it slipped.
