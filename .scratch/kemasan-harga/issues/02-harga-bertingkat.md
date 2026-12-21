@@ -3,8 +3,7 @@
 Status: needs-triage
 Type: feature
 Blocked by: 01 (model kemasan menentukan di level mana harga bertingkat menempel)
-Jadwal: grilling 2026-12-20 → ADR, bangun 21 Des. **Kalau tiket 01 molor, tiket ini pindah ke Januari 2027**;
-feature freeze tetap 24 Des.
+Jadwal: **Januari 2027** (dipindah 2026-12-21, lihat Comments). Feature freeze tetap 24 Des.
 
 ## What
 
@@ -27,3 +26,9 @@ Belum siap dikerjakan. Perlu `/grilling`, hasilnya jadi ADR lalu tiket vertikal 
 - [ ] Tiket dipecah jadi tiket vertikal `ready-for-agent`, atau tiket ini dijadwalkan ulang ke Januari dengan alasan.
 
 ## Comments
+
+### 2026-12-21 — Dijadwalkan ulang ke Januari 2027
+
+Alasan: tiket 01 molor (grilling 21 Des, bukan 17 Des), jadi sesuai aturan lingkup di `docs/roadmap.md` tiket ini
+pindah ke Januari. Model kemasan sudah diputuskan di ADR 0009: harga bertingkat nanti menempel pada satuan dasar
+dan/atau kemasan (`product_packages`), dan harga dihitung server (keputusan 5), jadi grilling tiket ini dimulai dari situ.

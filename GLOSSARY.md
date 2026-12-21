@@ -12,7 +12,15 @@ Domain terms used in Waregos. The UI and API messages use the Indonesian term; c
 
 **Produk / Product.** A sellable item with a sell price, a minimum stock (`minStock`) and an expiry alert window (`expiryAlertDays`). Stock is not edited on the product; see *Stock movement*.
 
-**Kategori / Category**, **Satuan / Unit** (`pcs`, `btl`, `bks`, ...). Catalog lookups. Box/pcs packaging is post-v1.
+**Kategori / Category**, **Satuan / Unit** (`pcs`, `btl`, `bks`, ...). Catalog lookups.
+
+**Satuan dasar / Base unit.** The product's unit: the smallest unit the shop actually sells. Stock, minimum stock and every quantity are counted in it. Avoid "eceran" as a unit name.
+
+**Kemasan / Package** (Box, Dus). A fixed bundle of one product's base units, such as "Box isi 5". It has a size in base units, its own sell price and barcode, and flags for whether it can be bought and sold. It has no stock of its own. Avoid "satuan box", "varian".
+
+**Isi kemasan / Package size.** How many base units one package holds, always stated in base units ("Dus isi 40 pcs", never "Dus isi 4 box").
+
+**Produk box sementara / Interim box product.** A separate product "X (Box isi N)" used only until packages are live, for goods really sold per box. Opening one box is recorded as two stock adjustments (ADR 0009).
 
 ## Buying and stock
 

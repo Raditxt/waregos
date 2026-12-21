@@ -14,13 +14,20 @@ Last updated: 2026-12-21. Owner: Raditya. Update this file when a stage finishes
 - Deploy stack, backups and client IP decided 2026-11-13 (ADR 0006, 0007, 0008). Tickets: `.scratch/vps-migration/` and `.scratch/api-hardening/` (cutover gate).
 - Code PRs are merged to `main` per phase; production only runs images built from `main`.
 - Done so far: freeze dump (VM-01, 2026-11-15), Compose stack (VM-04, 2026-11-16), image build workflow (VM-03) and `TRUST_PROXY_CIDRS` (VM-02) plus `.scratch/api-hardening/` 01–03 (2026-11-17, merged to `main` in PR #12 and #13; first image `waregos-api:d7da86a…` built). On 2026-11-24: backup job (VM-05) closed after a run against the real R2 test bucket, cloud accounts (VM-09: R2 production bucket with lock, healthchecks.io checks, tunnel, public GHCR packages) closed, and the last VM-03 check (pull from the VPS without logging in) verified. On 2026-11-25: restore drill script and runbook (VM-06) closed after a drill against the R2 test bucket with the production `age` key passed. On 2026-11-30: local rehearsal of the stack on the laptop (VM-08) passed and closed. On 2026-12-07: hardening of the Nevalite server (D2) done, all checks passed after a reboot; VM-10a finished (PR #29) and VM-10 done on the VPS (`db` healthy, roles bootstrapped, no migrate, memory baseline recorded, disk check timer installed and its alarm tested). On 2026-12-08: VM-10b done. A backup of a throwaway database on the VPS, holding one year of dummy data, was restored on the laptop with identical row counts; the throwaway database was then dropped, and the production database is still empty. The backup peaked at about 100 of 128 MiB. On 2026-12-09: VM-11 done. The freeze dump was restored on the VPS as `waregos_owner` with exactly one expected error, `prisma migrate status` shows 14 migrations up to date, row counts match ticket 01, and `waregos_app` and `waregos_backup` read every table without manual grants. A backup of the real data came to 44 KB and peaked at about 60 of 128 MiB. On 2026-12-11: VM-12 done. The API is live on `api.waregos.com` through the tunnel, ADR 0008 proofs 2 and 3 passed, and UptimeRobot monitors `/health` (alarm tested). The web still talks to Railway until cutover. On 2026-12-14 and 2026-12-15: VM-13 done. Backups of the production database go to the production R2 bucket every 6 hours; the alarm email was proven (DOWN and UP) and 6 consecutive scheduled runs succeeded by 15 Dec. The restore drill from a production R2 object passed on the laptop on 14 Dec (row counts identical to the VPS, 14 migrations up to date, admin login OK), so the cutover gate is open. On 2026-12-15: VM-14 done. `app.waregos.com` is live on Pages with `NEXT_PUBLIC_API_URL=https://api.waregos.com/api`, the first production deploy (`main` at `2210cf6`) went through a temporary deploy hook, admin and cashier flows passed on the new domain (cashier sees no cost data), and UptimeRobot watches `/login/`. The fallback point was a manual backup taken right before the switch. On 2026-12-21: ticket 16 done. The cutover test data (`TEST Cutover`, one purchase, one sale, two stock movements) was deleted with the guarded SQL after a manual backup; production now holds 18 catalog products and no transactions, purchases or stock movements.
-- Next action: follow the December schedule below; the next migration step is the opening stock on 27–28 Dec. Production is clean (ticket 16 done 21 Dec).
+- Next action: follow the December schedule below; the next migration step is the opening stock on 27–28 Dec. Production is clean (ticket 16 done 21 Dec). Before the opening stock, Raditya and Ibu set up the interim box products (`.scratch/kemasan-harga/` 13). Packaging build and release dates wait for the PM (proposal below).
+
+## Packaging dates: proposal to the PM (21 Dec, not decided)
+
+ADR 0009 is accepted; tickets `.scratch/kemasan-harga/` 03–12 add up to about 22 hours of agent work plus review, more than the two build sessions (D17–D18) planned. The 22–23 Dec slots already hold the write-off report and the web error pages, and the freeze is 24 Dec. Until packages are live, the interim box products (ticket 13) keep every box sale in the system with no code change, so the opening stock does not depend on this.
+
+- **A (recommended):** build 03–11 after the parallel run passes (about 12 Jan) and release mid-January (ticket 14). The freeze and the parallel run stay untouched, and the cashier does not get a new POS while learning it.
+- **B:** build 03–11 from 22 Dec, pushing the write-off report and error pages to January, with **26 Dec night** as the hard deadline for the release (API first, then web). This needs an exception to the 24 Dec freeze and releases a POS change one day before the opening stock. If 26 Dec is missed, fall back to A.
 
 ## Scope rule (2026-12-02)
 
 - **MAJOR** (security, system flow, CRUD) must be done before go-live. **MINOR** may wait until January.
 - When something slips, the **dates** move. Backups, the alarm and the restore drill are never cut.
-- If packaging (17–19 Dec) slips, tiered pricing moves to January. **Feature freeze stays on 24 Dec.**
+- If packaging (17–19 Dec) slips, tiered pricing moves to January. **Feature freeze stays on 24 Dec.** (Applied 21 Dec: the packaging grilling ran 4 days late, so tiered pricing is in January.)
 - QRIS (manual and Midtrans) is out of v1 scope.
 
 ## December schedule (one date = one session)
@@ -40,16 +47,16 @@ Last updated: 2026-12-21. Owner: Raditya. Update this file when a stage finishes
 | 14 Dec | Starts with **measuring G1-01 on the production build (about 30 min)** (**done 21 Dec: under 1 s, ticket closed**), then **grilling G1-05 (about 1 h)** before any code, then friendlier CRUD + hide QRIS from POS | G1-01, G1-05, `.scratch/v1-polish/` 02 |
 | 15 Dec | CSP headers (`apps/web/public/_headers`): Report-Only, check the console, then enforce | `.scratch/v1-polish/` 04 |
 | 16 Dec | `chore/deps` (validated locally: typecheck + build); step 4 (Next) already done 8 Dec | `.scratch/v1-polish/` 05 |
-| 17 Dec | Grilling: packaging (box/pcs) → ADR | `.scratch/kemasan-harga/` 01 |
-| 18–19 Dec | Build packaging | from 01 |
-| 20 Dec | Grilling: tiered pricing → ADR | `.scratch/kemasan-harga/` 02 |
-| 21 Dec | Build tiered pricing | from 02 |
+| 17 Dec | Grilling: packaging (box/pcs) → ADR (**done 21 Dec**: ADR 0009, tickets 03–16) | `.scratch/kemasan-harga/` 01 |
+| 18–19 Dec | Build packaging (**not started**; about 22 h of tickets, dates are a proposal to the PM, see below) | `.scratch/kemasan-harga/` 03–12 |
+| 20 Dec | Grilling: tiered pricing → ADR (**moved to January**) | `.scratch/kemasan-harga/` 02 |
+| 21 Dec | Build tiered pricing (**moved to January**) | from 02 |
 | 22 Dec | Write-off loss report | `.scratch/v1-polish/` 03 |
 | 23 Dec | Web error pages and states (404, 403, API down) | `.scratch/v1-polish/` 01 |
 | 24 Dec | Product website · **FEATURE FREEZE** | `.scratch/jualan/` 01 |
 | 25 Dec | Demo on Render + Neon | `.scratch/jualan/` 02 |
 | 26 Dec | Cashier account for Ibu + user guide | — |
-| 27–28 Dec | Count physical stock + opening stock (Saldo Awal) | — |
+| 27–28 Dec | Count physical stock + opening stock (Saldo Awal), in base units; interim box products set up before it | `.scratch/kemasan-harga/` 13 |
 | 29 Dec | Parallel run starts (until about 11 Jan) | — |
 
 ### January 2027
@@ -60,7 +67,8 @@ Last updated: 2026-12-21. Owner: Raditya. Update this file when a stage finishes
 - 11 Jan: **free** (G1-01 closed 21 Dec, product save 197–477 ms in production). Original plan: slow product save (G1-01), only if the 14 Dec measurement shows 1 s or more. Under 1 s closes the ticket and frees this slot. If it is still slow, the fix swaps with the write-off loss report: G1-01 moves to 22 Dec and the report to 11 Jan (approved by the PM on 9 Dec).
 - `docs/disaster-recovery.md`.
 - Sales listing on Fastwork/Fiverr at the start of January; first client only after the parallel run passes (about 12 Jan).
-- Tiered pricing, if it slipped.
+- Tiered pricing (moved 21 Dec; grilling starts from ADR 0009).
+- Packaging build and release, if the PM takes proposal A below.
 
 **v1 is done** when the parallel run passes: cash and stock differences are small, and the cashier uses the POS without the notebook.
 
@@ -106,7 +114,8 @@ Last updated: 2026-12-21. Owner: Raditya. Update this file when a stage finishes
 - Backups every 6 hours to R2, the healthchecks.io alarms and UptimeRobot (web and API) stay on.
 - Production is the **Nevalite 1GB** server only (ADR 0005, revision 2026-12-02). Nothing else runs on it. Railway and Supabase hold no live data and are retired in VM-15.
 - The demo (Render + Neon) uses dummy data only and shares nothing with production.
-- No QRIS work in v1. Packaging and tiered pricing are v1 scope (17–21 Dec); feature freeze is 24 Dec.
+- No QRIS work in v1. Packaging is v1 scope (ADR 0009); its build dates are a proposal to the PM. Tiered pricing moved to January. Feature freeze is 24 Dec.
+- Packaging release order: API first (backup, migrate, image), web merge after. Until packages are live, goods sold per box use interim box products (ADR 0009).
 
 ## `chore/deps` (after cutover, one step at a time)
 
