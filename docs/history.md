@@ -301,3 +301,15 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - **Decision: G1-01 is closed as a dev-mode artefact.**
 - Reason: the 3–5 s in the 15 Nov test came from `next dev` + `tsx watch` compiling on demand. Every production save is under the 1 s threshold, so no fix is needed and the 11 Jan slot is free.
 - Note: the 6 s first purchase save at the cutover (15 Dec) has not been reproduced, since there is no real purchase yet. Glance at it during the opening stock on 27–28 Dec; if it is slow again, open a new ticket.
+
+## 2026-12-21: Packaging grilling (D16, ADR 0009)
+
+- Grilling of `.scratch/kemasan-harga/` 01 with Raditya, 4 days after the 17 Dec slot. Result: ADR 0009 (accepted), tickets 03–16.
+- Code facts found first: a sale rejected the same product twice, the POS sends the sell price and the API trusted it, `price_history` holds only cost corrections, the POS has no exact-barcode scan, a stock adjustment IN leaves the moving-average cost alone, and `UPDATE_PRODUCT` logged no prices.
+- **Decision: stock stays one integer in the base unit; packages are multipliers with their own price, barcode and buy/sell flags, and no stock.**
+- Reason: ADR 0001 (moving average) and ADR 0003 (expiry layers) keep working on `quantity`, and the 18 products need no data migration before the opening stock.
+- **Decision: the server sets the sell price; purchase and sale lines keep the price per package and a package snapshot.**
+- Reason: dividing package prices into base units is often not whole and would make report totals differ from the cash drawer and the supplier's note.
+- **Decision: `price_history` stays cost-only for now.** Sell-price changes go to the audit log with old and new price; a COST/SELL history is backlog (ticket 15).
+- **Decision: until packages are live, goods sold per box use an interim box product**, and opening a box is two stock adjustments. Reason: the POS cannot edit a line price, and everything must stay in the system. Accepted risk: those adjustments do not change cost, so loose items from opened boxes carry the pcs cost.
+- Tiered pricing moved to January under the roadmap scope rule. Packaging build dates went to the PM as a proposal (roadmap).

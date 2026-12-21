@@ -26,3 +26,10 @@ Belum siap dikerjakan. Perlu `/grilling` dulu, misalnya untuk:
       `ready-for-agent`.
 
 ## Comments
+
+### 2026-12-21 — Catatan dari ADR 0009 (kemasan)
+
+- Hasil scan harus memanggil `GET /products/barcode/:barcode`, yang sejak ADR 0009 mencari di produk **dan** kemasan
+  dan mengembalikan `{ product, package }`; baris masuk keranjang sesuai kemasan (pcs atau box).
+- Scan + Enter langsung ke keranjang untuk scanner USB tidak dibuat tiket sendiri: tiket ini mencakupnya. Repo tidak
+  menyebut scanner USB di toko; kalau ternyata ada, tambahkan ke tiket ini.

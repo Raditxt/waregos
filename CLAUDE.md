@@ -90,7 +90,7 @@ Rules agents most often need while coding (details in `docs/architecture.md`):
 ## Open decisions (ask before changing)
 
 - Whether cashiers may see daily profit (`totalProfit` in `/reports/summary` and `/reports/closing`). Currently they can.
-- Box/pcs packaging and tiered pricing are v1 scope since 2026-12-02, but only after their grilling and ADR (`.scratch/kemasan-harga/`). Do not build them before that.
+- Box/pcs packaging: decided in ADR 0009 (2026-12-21); tickets `.scratch/kemasan-harga/` 03–14, build dates wait for the PM. Tiered pricing moved to January and still needs its grilling and ADR; do not build it before that.
 - QRIS (manual and Midtrans) is out of v1. Do not start it.
 
 ## Agent skills
