@@ -1,6 +1,6 @@
 # 16 — Hapus data uji cutover sebelum stok awal
 
-Status: ready-for-human
+Status: resolved
 Type: task
 Blocked by: 14
 Stage: 6
@@ -73,10 +73,15 @@ COMMIT;
 
 ## Acceptance
 
-- [ ] Backup manual OK sebelum SQL.
-- [ ] SQL selesai tanpa EXCEPTION; `products` 18, `transactions` 0, `purchases` 0, `stock_movements` 0.
-- [ ] Dashboard admin: transaksi dan omzet 15 Des kosong.
-- [ ] Komentar di tiket ini dengan tanggal dan hasil hitung baris.
+- [x] Backup manual OK sebelum SQL.
+- [x] SQL selesai tanpa EXCEPTION; `products` 18, `transactions` 0, `purchases` 0, `stock_movements` 0.
+- [x] Dashboard admin: transaksi dan omzet 15 Des kosong.
+- [x] Komentar di tiket ini dengan tanggal dan hasil hitung baris.
 
 ## Comments
 - 2026-12-15: dibuat dari keputusan cutover VM-14. Jangan dijalankan setelah transaksi asli pertama masuk tanpa cek ulang guard SQL.
+- 2026-12-21 (09:42 WIB): dijalankan lewat wizard di server, 20/20 lulus. Data asli selain data uji: 0 baris, jadi guard tidak perlu dicek ulang.
+  Backup manual `waregos-20261221-024248Z.dump.age` (45.435 byte, 109 baris daftar isi) OK dan ada di R2. Uji kering (`ROLLBACK`) lulus, lalu `COMMIT`.
+  Jumlah baris: products 19 → 18, transactions 1 → 0, transaction_items 1 → 0, purchases 1 → 0, purchase_items 1 → 0,
+  stock_movements 2 → 0, price_history 0 → 0, debt_transactions 0 → 0, activity_logs 91 → 91. SQL dijalankan ulang: batal
+  ("produk TEST Cutover tidak ditemukan"). Dashboard admin 15 Des kosong, TRX/PRC uji dan produk `TEST Cutover` tidak ada.
