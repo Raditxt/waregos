@@ -7,6 +7,7 @@ import {
   shopDateString,
 } from '@waregos/utils'
 import { logger } from '../../shared/logger'
+import { lineProfit, lineRevenue } from '../../shared/line-totals'
 import {
   TransactionForReport,
   TransactionItemForAggregation
@@ -170,10 +171,7 @@ export class ReportsService {
     for (const t of transactions) {
       totalRevenue += Number(t.totalAmount)
       totalItems += t.items.reduce((s, i) => s + i.quantity, 0)
-      totalProfit += t.items.reduce(
-        (s, i) => s + (Number(i.sellPrice) - Number(i.buyPrice)) * i.quantity,
-        0
-      )
+      totalProfit += t.items.reduce((s, i) => s + lineProfit(i), 0)
     }
 
     return { totalRevenue, totalProfit, totalItems }
@@ -221,10 +219,7 @@ export class ReportsService {
       byDate[d].totalTransactions += 1
       byDate[d].totalRevenue += Number(t.totalAmount)
       byDate[d].totalItemsSold += t.items.reduce((s, i) => s + i.quantity, 0)
-      byDate[d].totalProfit += t.items.reduce(
-        (s, i) => s + (Number(i.sellPrice) - Number(i.buyPrice)) * i.quantity,
-        0
-      )
+      byDate[d].totalProfit += t.items.reduce((s, i) => s + lineProfit(i), 0)
     }
 
     return byDate
@@ -256,9 +251,8 @@ export class ReportsService {
         }
       }
       byProduct[pid].totalQuantity += item.quantity
-      byProduct[pid].totalRevenue += Number(item.sellPrice) * item.quantity
-      byProduct[pid].totalProfit +=
-        (Number(item.sellPrice) - Number(item.buyPrice)) * item.quantity
+      byProduct[pid].totalRevenue += lineRevenue(item)
+      byProduct[pid].totalProfit += lineProfit(item)
     }
 
     return Object.values(byProduct)
