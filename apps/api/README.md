@@ -34,7 +34,7 @@ src/
   plugins/          prisma, jwt (authenticate / adminOnly), cors
   modules/<nama>/   satu folder per area domain
   shared/           response envelope, error handler, logger, pagination,
-                    expiry layers, debt ledger, trust proxy, body limit (+ *.test.ts)
+                    expiry layers, debt ledger, line totals, trust proxy, body limit (+ *.test.ts)
 Dockerfile          image produksi (dibangun di GitHub Actions)
 ```
 

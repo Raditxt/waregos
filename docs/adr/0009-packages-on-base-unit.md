@@ -50,4 +50,4 @@ Code facts found before deciding (2026-12-21): a sale rejects the same product t
 - Purchase lines and sale lines show "Rp50.000 / Dus isi 24", taken from the snapshot.
 - `products.stock`, `min_stock` and every alert stay in base units; a stock count of "3 dus + 7 pcs" is typed as 127.
 - Tiered pricing (`.scratch/kemasan-harga/issues/02`) moves to January (roadmap scope rule) and attaches to this model when it is grilled.
-- Dates for building and releasing packages are a **proposal to the PM**, not part of this decision (`docs/roadmap.md`).
+- Dates for building and releasing packages come from the PM and are not part of this decision (`docs/roadmap.md`).

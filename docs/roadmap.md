@@ -22,7 +22,8 @@ The PM granted an exception to the 24 Dec freeze: packages (ADR 0009) must be li
 
 - API part 1 (22 Dec): tickets 04 and 03 (**done 22 Dec**, not released yet).
 - API part 2 (23 Dec): tickets 05 and 07, then the API release (ticket 14, step 1).
-- Web and purchase per package (06, 08–12): dates from the PM. The web is merged only after the API is released.
+- Web (08, 10, 11, then 12): dates from the PM. Merged only after the API part 2 release.
+- Purchase per package: 06 needs a second API release (no new migration), then the web part 09. Dates from the PM. If 06 is ready before the part 2 release, it goes out in the same release.
 
 ## Scope rule (2026-12-02)
 
