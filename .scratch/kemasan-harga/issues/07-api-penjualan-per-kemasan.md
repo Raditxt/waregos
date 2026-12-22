@@ -19,6 +19,11 @@ ADR: 0009 (keputusan 4, 5, 7)
 - Snapshot di `transaction_items`: `quantity` dasar, `packageQuantity`, `packageName`, `qtyPerPackage`,
   `sellPrice` per kemasan, `subtotal` dihitung server. `buyPrice` tetap modal per satuan dasar.
 - Batal transaksi mengembalikan `quantity` dasar (cek tidak berubah). Respons transaksi menyertakan field kemasan.
+- **Rincian hutang** (`debt_transactions.items`): baris kemasan disimpan sebagai `name` = "Obat nyamuk (Box isi 5)",
+  `quantity` = jumlah kemasan, `price` = harga per kemasan. Halaman hutang menampilkan `price × quantity`, jadi web lama
+  langsung benar. Kalau `quantity` satuan dasar yang disimpan, 2 box @ 11.000 tampil 110.000.
+- **Modal tidak bocor ke kasir**: `items[].buyPrice` di semua respons transaksi (buat, daftar, detail) = `null` untuk
+  `CASHIER`, role dari DB. Bug lama, ditemukan 22 Des saat uji tiket 03.
 - **Kompatibel mundur**: payload POS lama (tanpa `packageId`, dengan `sellPrice` = harga DB) tetap berhasil.
 
 ## Acceptance
@@ -27,6 +32,9 @@ ADR: 0009 (keputusan 4, 5, 7)
       dua baris stock movement; dengan stok 6 → 400 dengan pesan satuan dasar.
 - [ ] `sellPrice` klien berbeda dari DB → 409 `PRICE_CHANGED`, tidak ada transaksi atau perubahan stok tercipta.
 - [ ] Payload persis seperti POS sekarang → berhasil seperti sebelumnya.
+- [ ] Hutang 2 Box isi 5 @ 11.000 → rincian di halaman hutang tampil 22.000, saldo hutang bertambah 22.000.
+- [ ] Token kasir: `POST /transactions`, `GET /transactions` dan `GET /transactions/:id` tidak berisi nilai `buyPrice`;
+      token admin tetap melihatnya. POS lama tetap berhasil menjual dengan token kasir.
 - [ ] Batalkan transaksi kemasan → stok kembali +7.
 - [ ] Laporan (tiket 04) memberi profit benar untuk baris kemasan; typecheck API lulus.
 

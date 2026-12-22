@@ -34,7 +34,7 @@ src/
   plugins/          prisma, jwt (authenticate / adminOnly), cors
   modules/<nama>/   satu folder per area domain
   shared/           response envelope, error handler, logger, pagination,
-                    expiry layers, debt ledger, trust proxy, body limit (+ *.test.ts)
+                    expiry layers, debt ledger, line totals, trust proxy, body limit (+ *.test.ts)
 Dockerfile          image produksi (dibangun di GitHub Actions)
 ```
 
@@ -79,4 +79,5 @@ npx tsx apps/api/src/shared/expiry-layers.test.ts   # "expiry-layers: semua tes 
 npx tsx apps/api/src/shared/trust-proxy.test.ts
 npx tsx apps/api/src/shared/input-limits.test.ts
 npx tsx apps/api/src/shared/body-limit.test.ts
+npx tsx apps/api/src/shared/line-totals.test.ts
 ```

@@ -11,7 +11,7 @@ apps/
     src/plugins/       prisma, jwt (authenticate / adminOnly), cors
     src/modules/<name> one folder per domain area (see "API modules")
     src/shared/        response envelope, error handler, logger, pagination,
-                       expiry layers, debt ledger, trust proxy, body limit (+ *.test.ts)
+                       expiry layers, debt ledger, line totals, trust proxy, body limit (+ *.test.ts)
     Dockerfile         API image (built in GitHub Actions, pushed to GHCR)
   web/                 Next.js 16 / React 19 dashboard, static export (no server code)
     src/app/<screen>/  one folder per screen, each layout.tsx wraps AppShell

@@ -50,6 +50,7 @@ npx tsx apps/api/src/shared/expiry-layers.test.ts   # prints "expiry-layers: sem
 npx tsx apps/api/src/shared/trust-proxy.test.ts      # prints "trust-proxy: semua tes lulus"; throws on failure
 npx tsx apps/api/src/shared/input-limits.test.ts     # prints "input-limits: semua tes lulus"; throws on failure
 npx tsx apps/api/src/shared/body-limit.test.ts       # prints "body-limit: semua tes lulus"; throws on failure
+npx tsx apps/api/src/shared/line-totals.test.ts      # prints "line-totals: semua tes lulus"; throws on failure
 npx tsx apps/web/src/lib/config.test.ts              # prints "config: semua tes lulus"; throws on failure
 
 # Database (packages/database; schema at packages/database/prisma/schema.prisma)
@@ -90,7 +91,7 @@ Rules agents most often need while coding (details in `docs/architecture.md`):
 ## Open decisions (ask before changing)
 
 - Whether cashiers may see daily profit (`totalProfit` in `/reports/summary` and `/reports/closing`). Currently they can.
-- Box/pcs packaging: decided in ADR 0009 (2026-12-21); tickets `.scratch/kemasan-harga/` 03–14, build dates wait for the PM. Tiered pricing moved to January and still needs its grilling and ADR; do not build it before that.
+- Box/pcs packaging: decided in ADR 0009 (2026-12-21); tickets `.scratch/kemasan-harga/` 03–12 and 14, built from 2026-12-22 and live before 1 January 2027 (ticket 13 is cancelled). Tiered pricing moved to January and still needs its grilling and ADR; do not build it before that.
 - QRIS (manual and Midtrans) is out of v1. Do not start it.
 
 ## Agent skills

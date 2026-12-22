@@ -1,6 +1,6 @@
 # 13 — Siapkan produk box sementara sebelum stok awal
 
-Status: ready-for-human
+Status: wontfix
 Type: task
 Blocked by: None
 Jadwal: sebelum stok awal 27–28 Des (Raditya bersama Ibu)
@@ -27,3 +27,8 @@ Tidak ada perubahan kode.
 - [ ] Kasir sudah mencoba satu kali alur "buka box" (dicatat di Comments).
 
 ## Comments
+
+### 2026-12-22 — dibatalkan
+
+Raditya menolak produk box sementara: kemasan (ADR 0009) dibangun sekarang dan live sebelum 1 Januari 2027.
+Tabel "Products sold per box" di ADR 0009 tetap diisi bersama Ibu, dipakai untuk mengisi kemasan di tiket 14.

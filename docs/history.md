@@ -313,3 +313,8 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - **Decision: `price_history` stays cost-only for now.** Sell-price changes go to the audit log with old and new price; a COST/SELL history is backlog (ticket 15).
 - **Decision: until packages are live, goods sold per box use an interim box product**, and opening a box is two stock adjustments. Reason: the POS cannot edit a line price, and everything must stay in the system. Accepted risk: those adjustments do not change cost, so loose items from opened boxes carry the pcs cost.
 - Tiered pricing moved to January under the roadmap scope rule. Packaging build dates went to the PM as a proposal (roadmap).
+
+## 2026-12-22: Packages before 1 January, interim box products dropped
+
+- **Decision: no interim box products.** Raditya rejected ticket 13; ADR 0009 decision 12 is withdrawn. Reason: packages are built now instead of in January, so a stopgap would only add stock to move later.
+- **Decision (PM): exception to the 24 Dec feature freeze for packages**, which must be live before 1 January 2027.

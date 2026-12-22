@@ -1,6 +1,6 @@
 # 04 — Laporan: pendapatan dari subtotal, profit = subtotal − modal × quantity
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 Blocked by: None (rumus baru juga benar untuk data lama, jadi bisa dikerjakan pertama)
 Estimasi: 1,5 jam
@@ -21,10 +21,22 @@ Di `apps/api/src/modules/reports/reports.service.ts`, profit dihitung `(sellPric
 
 ## Acceptance
 
-- [ ] `npx tsx apps/api/src/shared/<nama>.test.ts` mencetak "...: semua tes lulus"; tambahkan perintahnya ke bagian
+- [x] `npx tsx apps/api/src/shared/<nama>.test.ts` mencetak "...: semua tes lulus"; tambahkan perintahnya ke bagian
       Verification di `CLAUDE.md`.
-- [ ] Dengan data lokal yang sama, `/reports/summary`, `/reports/closing` dan laporan per produk memberi angka
+- [x] Dengan data lokal yang sama, `/reports/summary`, `/reports/closing` dan laporan per produk memberi angka
       identik sebelum dan sesudah perubahan (dicatat di Comments).
-- [ ] Typecheck API dan web lulus.
+- [x] Typecheck API dan web lulus.
 
 ## Comments
+
+### 2026-12-22 — selesai
+
+- Fungsi `lineRevenue` dan `lineProfit` di `apps/api/src/shared/line-totals.ts`, dihitung dalam sen. Tes ditulis dulu:
+  `line-totals: semua tes lulus`.
+- Diganti: `calculateTotals`, `groupByDate` (profit) dan `aggregateByProduct` (pendapatan dan profit) di `reports.service.ts`.
+- Tidak diganti: `sellPrice * quantity` di `transactions.service.ts` (total dan subtotal saat penjualan dibuat). Itu bukan
+  laporan, dan aturannya untuk kemasan masuk tiket 07. Closing memakai `calculateTotals`; tidak ada pemakaian lain di API.
+- Bukti: Postgres lokal, 700 transaksi dan 2.100 baris dengan harga desimal. 396 angka dari `/reports/summary`, `/reports/closing`
+  (14 hari), `/reports/monthly` dan `/reports/top-products` sama sebelum dan sesudah (selisih terbesar 6e-11, sisa float).
+- Baris kemasan 2 box @ 11.000 isi 5, modal 1.800: closing dan laporan per produk memberi profit 4.000.
+- Kasir tetap mendapat 403 di `/reports/top-products`. Typecheck API dan web lulus.
