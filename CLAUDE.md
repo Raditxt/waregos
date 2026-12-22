@@ -90,7 +90,7 @@ Rules agents most often need while coding (details in `docs/architecture.md`):
 ## Open decisions (ask before changing)
 
 - Whether cashiers may see daily profit (`totalProfit` in `/reports/summary` and `/reports/closing`). Currently they can.
-- Box/pcs packaging: decided in ADR 0009 (2026-12-21); tickets `.scratch/kemasan-harga/` 03–14, build dates wait for the PM. Tiered pricing moved to January and still needs its grilling and ADR; do not build it before that.
+- Box/pcs packaging: decided in ADR 0009 (2026-12-21); tickets `.scratch/kemasan-harga/` 03–12 and 14, built from 2026-12-22 and live before 1 January 2027 (ticket 13 is cancelled). Tiered pricing moved to January and still needs its grilling and ADR; do not build it before that.
 - QRIS (manual and Midtrans) is out of v1. Do not start it.
 
 ## Agent skills

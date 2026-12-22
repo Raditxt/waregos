@@ -20,8 +20,6 @@ Domain terms used in Waregos. The UI and API messages use the Indonesian term; c
 
 **Isi kemasan / Package size.** How many base units one package holds, always stated in base units ("Dus isi 40 pcs", never "Dus isi 4 box").
 
-**Produk box sementara / Interim box product.** A separate product "X (Box isi N)" used only until packages are live, for goods really sold per box. Opening one box is recorded as two stock adjustments (ADR 0009).
-
 ## Buying and stock
 
 **Pembelian / Purchase** (`Purchase`, `kind = PURCHASE`). Goods bought from a supplier. Counts as spending. Immutable: never edited or deleted. Avoid "restock record edit".

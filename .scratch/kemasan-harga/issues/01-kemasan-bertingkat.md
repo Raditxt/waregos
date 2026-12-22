@@ -48,7 +48,7 @@ Hasil: ADR 0009 (`docs/adr/0009-packages-on-base-unit.md`, accepted). Ringkas:
 - Beli per dus: harga per kemasan sesuai nota, modal rata-rata dari subtotal, dibulatkan sekali.
 - `price_history` tetap riwayat modal saja; harga jual ke audit log (backlog 15).
 - Koreksi stok dan laporan tetap satuan dasar; teks bantu kemasan boleh mundur (12).
-- Rilis: API dulu, web belakangan. Sampai kemasan live: produk box sementara (13), lalu dipindah (14).
+- Rilis: API dulu, web belakangan. Produk box sementara (13) dibatalkan 22 Des.
 
 Jawaban atas pertanyaan di What: tingkat tidak dibatasi dan tanpa hierarki; barcode sama tidak diizinkan;
 stok opname tetap pcs; struk per kemasan dari snapshot, laporan dalam satuan dasar.
