@@ -52,6 +52,24 @@ export function generateInvoiceNumber(prefix: 'TRX' | 'PRC'): string {
 }
 
 // ============================================
+// MODAL RATA-RATA BERGERAK (ADR 0001, ADR 0009 keputusan 8)
+// `subtotal` adalah total baris di nota, `quantity` jumlah satuan dasar. Dibulatkan sekali
+// di akhir. API menghitungnya di SQL (purchases.service.ts); rumus di dua tempat ini harus sama.
+// ============================================
+export function movingAverageCost(input: {
+  stock: number
+  cost: number | null
+  quantity: number
+  subtotal: number
+}): number {
+  const { stock, cost, quantity, subtotal } = input
+  const useOldStock = stock > 0 && cost !== null
+  const valueSen = Math.round(subtotal * 100) + (useOldStock ? stock * Math.round(cost * 100) : 0)
+  const totalQuantity = quantity + (useOldStock ? stock : 0)
+  return Math.round(valueSen / totalQuantity) / 100
+}
+
+// ============================================
 // PAGINATION HELPER
 // ============================================
 export function getPaginationParams(query: { page?: string; limit?: string }) {

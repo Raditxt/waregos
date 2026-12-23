@@ -111,6 +111,10 @@ export async function productsRoutes(app: FastifyInstance) {
           supplierName: l.purchase.supplier?.name ?? null,
           supplierRef: l.purchase.supplierRef,
           quantity: l.quantity,
+          packageId: l.packageId,
+          packageName: l.packageName,
+          qtyPerPackage: l.qtyPerPackage,
+          packageQuantity: l.packageQuantity,
           buyPrice: Number(l.buyPrice),
           expiryDate: l.expiryDate ? l.expiryDate.toISOString().slice(0, 10) : null,
         }))

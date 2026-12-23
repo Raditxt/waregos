@@ -2,9 +2,20 @@ import { z } from 'zod'
 import { MAX_PURCHASE_ITEMS } from '@waregos/utils'
 import { parseExpiry } from '../../shared/expiry'
 
-export const purchaseItemSchema = z.object({
+export const MAX_LINE_QUANTITY = 1_000_000
+
+// Baris satuan dasar: quantity. Baris kemasan: packageId + packageQuantity, tanpa quantity,
+// dan buyPrice adalah harga per kemasan sesuai nota (ADR 0009).
+const purchaseItemFields = z.object({
   productId: z.string().uuid(),
-  quantity: z.number().int().positive().max(1_000_000),
+  quantity: z.number().int().positive().max(MAX_LINE_QUANTITY).optional(),
+  packageId: z.string().uuid({ message: 'Kemasan tidak valid' }).nullish(),
+  packageQuantity: z
+    .number({ message: 'Jumlah kemasan harus berupa angka' })
+    .int({ message: 'Jumlah kemasan harus bilangan bulat' })
+    .positive({ message: 'Jumlah kemasan harus lebih dari 0' })
+    .max(MAX_LINE_QUANTITY, { message: 'Jumlah kemasan terlalu besar' })
+    .nullish(),
   buyPrice: z.number().positive().max(1_000_000_000),
   expiryDate: z
     .string()
@@ -12,6 +23,21 @@ export const purchaseItemSchema = z.object({
       message: 'Kedaluwarsa harus berformat YYYY-MM atau YYYY-MM-DD yang valid',
     })
     .optional(),
+})
+
+export const purchaseItemSchema = purchaseItemFields.superRefine((item, ctx) => {
+  const fail = (path: string, message: string) =>
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message })
+
+  if (item.packageId) {
+    if (!item.packageQuantity) fail('packageQuantity', 'Jumlah kemasan wajib diisi')
+    if (item.quantity !== undefined) {
+      fail('quantity', 'Baris kemasan memakai jumlah kemasan, bukan jumlah satuan')
+    }
+  } else {
+    if (item.quantity === undefined) fail('quantity', 'Jumlah wajib diisi')
+    if (item.packageQuantity) fail('packageQuantity', 'Jumlah kemasan hanya untuk baris kemasan')
+  }
 })
 
 export const createPurchaseSchema = z
