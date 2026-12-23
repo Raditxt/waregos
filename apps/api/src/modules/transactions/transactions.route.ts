@@ -1,5 +1,5 @@
 import { FastifyInstance } from 'fastify';
-import { TransactionsService } from './transactions.service';
+import { PriceChangedError, TransactionsService } from './transactions.service';
 import { ActivityService } from '../audit/audit.service';
 import { createTransactionSchema, transactionQuerySchema } from './transactions.schema';
 import { JwtPayload } from '@waregos/types';
@@ -14,8 +14,9 @@ export async function transactionsRoutes(app: FastifyInstance) {
   app.get('/', {
     preHandler: [app.authenticate],
   }, async (request, reply) => {
+    const { role } = request.user as JwtPayload;
     const query = transactionQuerySchema.parse(request.query);
-    const result = await service.findAll(query);
+    const result = await service.findAll(query, role);
     return reply.send({ success: true, data: result.data, meta: result.meta });
   });
 
@@ -24,7 +25,8 @@ export async function transactionsRoutes(app: FastifyInstance) {
     preHandler: [app.authenticate],
   }, async (request, reply) => {
     const { id } = request.params as { id: string };
-    const trx = await service.findById(id);
+    const { role } = request.user as JwtPayload;
+    const trx = await service.findById(id, role);
     if (!trx) {
       return reply.code(404).send(notFound('Transaksi'));
     }
@@ -42,7 +44,7 @@ export async function transactionsRoutes(app: FastifyInstance) {
 
     try {
       const payload = request.user as JwtPayload;
-      const { trx, replayed } = await service.create(result.data, payload.sub);
+      const { trx, replayed } = await service.create(result.data, payload.sub, payload.role);
 
       // Replay bukan transaksi baru, jangan dicatat dua kali di audit log
       if (!replayed) {
@@ -58,6 +60,11 @@ export async function transactionsRoutes(app: FastifyInstance) {
 
       return reply.code(replayed ? 200 : 201).send(ok(trx));
     } catch (err: unknown) {
+      if (err instanceof PriceChangedError) {
+        return reply
+          .code(409)
+          .send({ ...badRequest(err.message, 'PRICE_CHANGED'), changes: err.changes });
+      }
       const message = err instanceof Error ? err.message : 'Terjadi kesalahan';
       return reply.code(400).send(badRequest(message, 'TRANSACTION_FAILED'));
     }

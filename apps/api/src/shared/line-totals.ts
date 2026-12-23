@@ -2,7 +2,7 @@
 // Dihitung dari subtotal, bukan sellPrice × quantity: di baris kemasan sellPrice adalah
 // harga per kemasan, sedangkan quantity dan buyPrice selalu per satuan dasar.
 
-type Money = number | { toString(): string }
+export type Money = number | { toString(): string }
 
 type SaleLine = {
   subtotal: Money
@@ -11,7 +11,7 @@ type SaleLine = {
 }
 
 // Dihitung dalam sen supaya tidak membawa sisa pembulatan float
-const toSen = (value: Money) => Math.round(Number(value) * 100)
+export const toSen = (value: Money) => Math.round(Number(value) * 100)
 
 export function lineRevenue(line: Pick<SaleLine, 'subtotal'>): number {
   return toSen(line.subtotal) / 100
