@@ -37,6 +37,21 @@ function firstError(schema: { safeParse: (v: unknown) => any }, input: unknown):
   assert.equal(checkout(201), 'Satu transaksi maksimal 200 produk')
 }
 
+// --- Metode pembayaran ---
+{
+  const pay = (paymentMethod: string) =>
+    firstError(createTransactionSchema, {
+      items: [{ productId: PRODUCT_ID, quantity: 1, sellPrice: 5000 }],
+      paymentMethod,
+      paidAmount: 5000,
+    })
+
+  assert.equal(pay('CASH'), null)
+  assert.equal(pay('DEBT'), null)
+  assert.equal(pay('QRIS'), 'Metode pembayaran tidak valid')
+  assert.equal(pay('TRANSFER'), 'Metode pembayaran tidak valid')
+}
+
 // --- Pembelian dan saldo awal ---
 {
   const purchase = (n: number, kind: 'PURCHASE' | 'OPENING') =>
