@@ -21,7 +21,7 @@ Last updated: 2026-12-23. Owner: Raditya. Update this file when a stage finishes
 The PM granted an exception to the 24 Dec freeze: packages (ADR 0009) must be live and usable before 1 January 2027. The interim box products (ticket 13) are cancelled.
 
 - API part 1 (22 Dec): tickets 04 and 03 (**done 22 Dec**, released 23 Dec).
-- API part 2 (23 Dec): tickets 05, 07 and 06 (**done and released 23 Dec**, production API at `9e9c7e1`; ticket 14, step 1).
+- API part 2 (23 Dec): tickets 05, 07 and 06 (**done and released 23 Dec** at `9e9c7e1`; ticket 14, step 1).
 - **Next: web 08, 10, 11, then 09** (purchase per package; its API, 06, is already released). Dates from the PM. Ticket 12 may follow later.
 
 ## Scope rule (2026-12-02)
@@ -29,7 +29,7 @@ The PM granted an exception to the 24 Dec freeze: packages (ADR 0009) must be li
 - **MAJOR** (security, system flow, CRUD) must be done before go-live. **MINOR** may wait until January.
 - When something slips, the **dates** move. Backups, the alarm and the restore drill are never cut.
 - If packaging (17–19 Dec) slips, tiered pricing moves to January. **Feature freeze stays on 24 Dec**, except packages (PM, 22 Dec). (Applied 21 Dec: the packaging grilling ran 4 days late, so tiered pricing is in January.)
-- QRIS (manual and Midtrans) is out of v1 scope. Removed from the POS and daily closing, and rejected by the API, in code on 23 Dec (`.scratch/v1-polish/` 02); the API release is still to come.
+- QRIS (manual and Midtrans) is out of v1 scope. Removed from the POS and daily closing, and rejected by the API (`.scratch/v1-polish/` 02), live since 23 Dec (production API at `10e2de2`).
 
 ## December schedule (one date = one session)
 
@@ -45,7 +45,7 @@ The PM granted an exception to the 24 Dec freeze: packages (ADR 0009) must be li
 | 11 Dec | Backups live + alarm proven (**done**: alarm 14 Dec, 6 scheduled runs proven 15 Dec) | VM-13 |
 | 12 Dec | Restore drill from **production** R2 (**cutover gate**) (**done 14 Dec**) | VM-13 |
 | 13 Dec | Cutover (**done 15 Dec**) | VM-14 |
-| 14 Dec | Starts with **measuring G1-01 on the production build (about 30 min)** (**done 21 Dec: under 1 s, ticket closed**), then **grilling G1-05 (about 1 h)** before any code, then friendlier CRUD + hide QRIS from POS (**QRIS done in code 23 Dec**, API release to follow) | G1-01, G1-05, `.scratch/v1-polish/` 02 |
+| 14 Dec | Starts with **measuring G1-01 on the production build (about 30 min)** (**done 21 Dec: under 1 s, ticket closed**), then **grilling G1-05 (about 1 h)** before any code, then friendlier CRUD + hide QRIS from POS (**QRIS done and released 23 Dec**) | G1-01, G1-05, `.scratch/v1-polish/` 02 |
 | 15 Dec | CSP headers (`apps/web/public/_headers`): Report-Only, check the console, then enforce | `.scratch/v1-polish/` 04 |
 | 16 Dec | `chore/deps` (validated locally: typecheck + build); step 4 (Next) already done 8 Dec | `.scratch/v1-polish/` 05 |
 | 17 Dec | Grilling: packaging (box/pcs) → ADR (**done 21 Dec**: ADR 0009, tickets 03–16) | `.scratch/kemasan-harga/` 01 |
