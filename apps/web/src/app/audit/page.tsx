@@ -117,15 +117,18 @@ export default function AuditPage() {
   }, [selectedAction, dateFrom, dateTo])
 
   useEffect(() => {
-    const init = async () => {
-      const [actionsRes] = await Promise.all([
-        api.get('/audit/actions'),
-        fetchLogs(),
-      ])
-      setActions(actionsRes.data.data)
+    const loadActions = async () => {
+      const res = await api.get('/audit/actions')
+      setActions(res.data.data)
     }
-    init()
-  },)
+    loadActions()
+  }, [])
+
+  // fetchLogs berganti setiap filter berubah, jadi log dimuat ulang dari halaman 1.
+  useEffect(() => {
+    const run = async () => { await fetchLogs() }
+    run()
+  }, [fetchLogs])
 
   const formatDetails = (details: Record<string, unknown> | null): string => {
     if (!details) return '—'
@@ -138,7 +141,6 @@ export default function AuditPage() {
     setSelectedAction('')
     setDateFrom('')
     setDateTo(today)
-    setTimeout(() => fetchLogs(1), 100)
   }
 
   return (
