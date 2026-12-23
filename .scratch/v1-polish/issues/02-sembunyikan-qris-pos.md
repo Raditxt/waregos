@@ -37,4 +37,5 @@ QRIS tidak dipakai di v1, jadi kasir tidak boleh bisa memilihnya dan API tidak b
   jumlah transaksi tetap. Breakdown closing hanya berisi Tunai dan Hutang.
 - Temuan di luar tiket: `closing/page.tsx` dan `audit/page.tsx` punya `useEffect` tanpa daftar dependensi, jadi data dimuat ulang
   terus-menerus dan closing nyaris selalu menampilkan spinner. Sudah ada di `main` sejak 2026-10-30; belum diperbaiki di sini.
-- Sisa: rilis API ke produksi (Raditya).
+- 2026-12-23: PR #57 di-merge dan API dirilis ke produksi (`10e2de2`, mulai jalan 07:27 UTC, tanpa migrasi). `/health` ok, web dicek
+  manual. Muat ulang tanpa henti di Closing dan Audit diperbaiki di PR #56. Tidak ada sisa.

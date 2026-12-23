@@ -345,4 +345,16 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - Reason: QRIS is out of v1 (2 Dec). With the button gone but the API still accepting `QRIS`, a client could still record such a sale. Production has no transactions yet, so no QRIS history is hidden.
 - `POST /api/transactions` accepts only `CASH` and `DEBT`; `QRIS` and `TRANSFER` get 400 "Metode pembayaran tidak valid". The POS offers only Tunai and Hutang.
 - The Prisma enum, the migrations and `reports.service.ts` are unchanged. An old QRIS sale would still count in the revenue on the closing page, but has no row in the payment breakdown.
-- Done in code only; the API release follows.
+- Merged in PR #57 and released the same day (entry below).
+
+## 2026-12-23: Endless reload on the closing and audit pages (fixed)
+
+- Found while testing the QRIS change locally: `closing/page.tsx` and `audit/page.tsx` had a `useEffect` without a dependency list, so every render fetched again. The closing page made thousands of requests and showed little more than the spinner. The code had been on `main` since 2026-10-30.
+- Fix (PR #56): closing loads once per selected date; audit loads the action list once and the logs whenever a filter changes. The audit Reset button used to refetch with the old filters; it now uses the cleared ones.
+- Web only, deployed by the merge. Raditya checked both pages on `app.waregos.com`.
+
+## 2026-12-23: API without QRIS released
+
+- Production API `9e9c7e1` → `10e2de2`; the new container started at 07:27:16Z. No migration in this release, so `migrate` was not run.
+- Backup before the release: `waregos-20261223-072528Z.dump.age` (50,197 bytes, 117 TOC lines).
+- `/health` from outside: status ok, database connected. Login, products and closing were checked by hand on the web. The 400 for `QRIS` was tested locally, not against production.
