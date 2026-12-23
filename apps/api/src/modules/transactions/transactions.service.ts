@@ -2,6 +2,8 @@ import { PrismaClient, Prisma, StockMovementType } from '@prisma/client';
 import { CreateTransactionInput, TransactionQueryInput } from './transactions.schema';
 import { generateInvoiceNumber, startOfDay, endOfDay } from '@waregos/utils';
 import { TransactionWithRelations } from '../../shared/prisma-types';
+import { packageLabel } from '../../shared/barcode';
+import { toSen } from '../../shared/line-totals';
 // ⚠️ Sesuaikan path import di bawah dengan lokasi asli helper-nya.
 // Keduanya dipakai oleh cancel() untuk menangani pembatalan transaksi hutang.
 import { lockCustomer, getCustomerBalance } from '../../shared/debt-ledger';
@@ -17,37 +19,103 @@ const TX_OPTIONS = { maxWait: 5000, timeout: 20000 };
 const byProductId = (a: { productId: string }, b: { productId: string }) =>
   a.productId.localeCompare(b.productId);
 
+export interface PriceChange {
+  productId: string;
+  packageId: string | null;
+  newPrice: number;
+}
+
+export class PriceChangedError extends Error {
+  constructor(readonly changes: PriceChange[]) {
+    super('Harga jual sudah berubah. Periksa harga terbaru, lalu konfirmasi lagi.');
+    this.name = 'PriceChangedError';
+  }
+}
+
 export class TransactionsService {
   constructor(private readonly prisma: PrismaClient) {}
 
   // ─── CREATE TRANSACTION ─────────────────────────────────────
-  async create(input: CreateTransactionInput, userId: string) {
+  async create(input: CreateTransactionInput, userId: string, role: string) {
     // 0. Idempotency: kunci yang sama = kembalikan transaksi yang sudah ada
     if (input.idempotencyKey) {
-      const existing = await this.findByIdempotencyKey(input.idempotencyKey);
+      const existing = await this.findByIdempotencyKey(input.idempotencyKey, role);
       if (existing) return { trx: existing, replayed: true };
     }
 
     try {
       const created = await this.prisma.$transaction(async (tx) => {
-        // 1. Ambil produk
-        const productIds = input.items.map((i) => i.productId);
-        if (new Set(productIds).size !== productIds.length) {
-          throw new Error('Produk yang sama tidak boleh muncul dua kali dalam satu transaksi');
+        // 1. Ambil produk dan kemasan. Satu baris = pasangan (produk, kemasan).
+        const lineKeys = input.items.map((i) => `${i.productId}|${i.packageId ?? ''}`);
+        if (new Set(lineKeys).size !== lineKeys.length) {
+          throw new Error(
+            'Produk dengan kemasan yang sama tidak boleh muncul dua kali dalam satu transaksi'
+          );
         }
+        const productIds = [...new Set(input.items.map((i) => i.productId))].sort((a, b) =>
+          a.localeCompare(b)
+        );
         const products = await tx.product.findMany({
           where: { id: { in: productIds }, isActive: true },
+          include: { unit: { select: { symbol: true } } },
         });
         if (products.length !== productIds.length) {
           throw new Error('Satu atau lebih produk tidak ditemukan');
         }
         const productMap = new Map(products.map((p) => [p.id, p] as const));
 
-        // 2. Validasi awal (pesan ramah). Penjaga sebenarnya ada di langkah 5.
-        for (const item of input.items) {
+        const packageIds = input.items.flatMap((i) => (i.packageId ? [i.packageId] : []));
+        const packages =
+          packageIds.length > 0
+            ? await tx.productPackage.findMany({ where: { id: { in: packageIds }, isActive: true } })
+            : [];
+        const packageMap = new Map(packages.map((p) => [p.id, p] as const));
+
+        // 2. Harga dan isi kemasan dari database, dihitung dalam sen
+        const changes: PriceChange[] = [];
+        const lines = input.items.map((item) => {
           const product = productMap.get(item.productId)!;
-          if (product.stock < item.quantity) {
-            throw new Error(`Stok ${product.name} tidak cukup (sisa: ${product.stock})`);
+          const pkg = item.packageId ? packageMap.get(item.packageId) : null;
+          if (pkg === undefined || (pkg && pkg.productId !== product.id)) {
+            throw new Error(`Kemasan ${product.name} tidak ditemukan`);
+          }
+          if (pkg && (!pkg.canSell || pkg.sellPrice === null)) {
+            throw new Error(
+              `Kemasan ${packageLabel(product.name, pkg.name, pkg.qtyPerPackage)} tidak bisa dijual`
+            );
+          }
+
+          const priceSen = toSen(pkg ? pkg.sellPrice! : product.sellPrice);
+          if (item.sellPrice !== undefined && toSen(item.sellPrice) !== priceSen) {
+            changes.push({
+              productId: product.id,
+              packageId: pkg?.id ?? null,
+              newPrice: priceSen / 100,
+            });
+          }
+          return {
+            product,
+            pkg,
+            soldQuantity: item.quantity,
+            baseQuantity: item.quantity * (pkg?.qtyPerPackage ?? 1),
+            priceSen,
+            subtotalSen: priceSen * item.quantity,
+          };
+        });
+        if (changes.length > 0) throw new PriceChangedError(changes);
+
+        // 3. Validasi awal stok per produk (pesan ramah). Penjaga sebenarnya ada di langkah 6.
+        const neededByProduct = new Map<string, number>();
+        for (const { product, baseQuantity } of lines) {
+          neededByProduct.set(product.id, (neededByProduct.get(product.id) ?? 0) + baseQuantity);
+        }
+        for (const [productId, needed] of neededByProduct) {
+          const product = productMap.get(productId)!;
+          if (product.stock < needed) {
+            const unit = product.unit.symbol;
+            throw new Error(
+              `Stok ${product.name} tidak cukup: butuh ${needed} ${unit}, stok ${product.stock} ${unit}`
+            );
           }
           if (product.buyPrice === null) {
             throw new Error(
@@ -56,12 +124,13 @@ export class TransactionsService {
           }
         }
 
-        // 3. Hitung total & validasi pembayaran
-        const totalAmount = input.items.reduce((sum, i) => sum + i.sellPrice * i.quantity, 0);
+        // 4. Hitung total & validasi pembayaran
+        const totalSen = lines.reduce((sum, l) => sum + l.subtotalSen, 0);
+        const totalAmount = totalSen / 100;
         const customerName = input.customerName?.trim();
         const isCash = input.paymentMethod === 'CASH';
 
-        if (isCash && input.paidAmount < totalAmount) {
+        if (isCash && toSen(input.paidAmount) < totalSen) {
           throw new Error(`Uang bayar kurang. Total: ${totalAmount}, Bayar: ${input.paidAmount}`);
         }
         if (input.paymentMethod === 'DEBT' && !customerName) {
@@ -70,9 +139,9 @@ export class TransactionsService {
 
         // Tunai: sesuai input. QRIS: dibayar pas. Hutang: belum dibayar.
         const paidAmount = isCash ? input.paidAmount : input.paymentMethod === 'QRIS' ? totalAmount : 0;
-        const changeAmount = isCash ? input.paidAmount - totalAmount : 0;
+        const changeAmount = isCash ? (toSen(input.paidAmount) - totalSen) / 100 : 0;
 
-        // 4. Buat transaksi
+        // 5. Buat transaksi
         const trx = await tx.transaction.create({
           data: {
             invoiceNumber: generateInvoiceNumber('TRX'),
@@ -84,31 +153,34 @@ export class TransactionsService {
             changeAmount,
             notes: input.notes,
             items: {
-              create: input.items.map((item) => {
-                const product = productMap.get(item.productId)!;
-                return {
-                  productId: item.productId,
-                  quantity: item.quantity,
-                  buyPrice: product.buyPrice!, // aman: sudah divalidasi non-null di langkah 2
-                  sellPrice: item.sellPrice,
-                  subtotal: item.sellPrice * item.quantity,
-                };
-              }),
+              create: lines.map((line) => ({
+                productId: line.product.id,
+                quantity: line.baseQuantity,
+                buyPrice: line.product.buyPrice!, // aman: sudah divalidasi non-null di langkah 3
+                sellPrice: line.priceSen / 100,
+                subtotal: line.subtotalSen / 100,
+                ...(line.pkg && {
+                  packageId: line.pkg.id,
+                  packageName: line.pkg.name,
+                  qtyPerPackage: line.pkg.qtyPerPackage,
+                  packageQuantity: line.soldQuantity,
+                }),
+              })),
             },
           },
           include: trxInclude,
         });
 
-        // 5. Kurangi stok secara atomik, urut productId
-        const ordered = [...input.items].sort(byProductId);
+        // 6. Kurangi stok secara atomik, satu UPDATE per produk, urut productId
         const soldAt = new Date();
-        for (const item of ordered) {
+        for (const productId of productIds) {
+          const needed = neededByProduct.get(productId)!;
           const res = await tx.product.updateMany({
-            where: { id: item.productId, stock: { gte: item.quantity } },
-            data: { stock: { decrement: item.quantity }, lastSoldAt: soldAt },
+            where: { id: productId, stock: { gte: needed } },
+            data: { stock: { decrement: needed }, lastSoldAt: soldAt },
           });
           if (res.count !== 1) {
-            const name = productMap.get(item.productId)!.name;
+            const name = productMap.get(productId)!.name;
             throw new Error(
               `Stok ${name} tidak cukup. Mungkin baru saja terjual di perangkat lain, coba muat ulang.`
             );
@@ -120,16 +192,21 @@ export class TransactionsService {
           where: { id: { in: productIds } },
           select: { id: true, stock: true },
         });
-        const stockAfterMap = new Map(after.map((p) => [p.id, p.stock] as const));
+        const runningStock = new Map(
+          after.map((p) => [p.id, p.stock + neededByProduct.get(p.id)!] as const)
+        );
 
+        // Satu baris per baris jual; baris dari produk yang sama saling bersambung
         await tx.stockMovement.createMany({
-          data: ordered.map((item) => {
-            const stockAfter = stockAfterMap.get(item.productId)!;
+          data: lines.map((line) => {
+            const stockBefore = runningStock.get(line.product.id)!;
+            const stockAfter = stockBefore - line.baseQuantity;
+            runningStock.set(line.product.id, stockAfter);
             return {
-              productId: item.productId,
+              productId: line.product.id,
               type: StockMovementType.SALE_OUT,
-              quantity: item.quantity,
-              stockBefore: stockAfter + item.quantity,
+              quantity: line.baseQuantity,
+              stockBefore,
               stockAfter,
               transactionId: trx.id,
               userId,
@@ -137,7 +214,7 @@ export class TransactionsService {
           }),
         });
 
-        // 6. Catat hutang
+        // 7. Catat hutang. Halaman hutang menampilkan price × quantity, jadi keduanya per kemasan.
         if (input.paymentMethod === 'DEBT' && customerName) {
           await tx.debtTransaction.create({
             data: {
@@ -145,10 +222,10 @@ export class TransactionsService {
               transactionId: trx.id,
               type: 'DEBT',
               amount: totalAmount,
-              items: trx.items.map((item) => ({
-                name: item.product?.name ?? item.productId,
-                quantity: item.quantity,
-                price: Number(item.sellPrice),
+              items: lines.map(({ product, pkg, soldQuantity, priceSen }) => ({
+                name: pkg ? packageLabel(product.name, pkg.name, pkg.qtyPerPackage) : product.name,
+                quantity: soldQuantity,
+                price: priceSen / 100,
               })) as Prisma.InputJsonValue,
               notes: input.notes ?? 'Hutang via POS',
               createdBy: userId,
@@ -159,7 +236,7 @@ export class TransactionsService {
         return trx;
       }, TX_OPTIONS);
 
-      return { trx: this.formatTransaction(created), replayed: false };
+      return { trx: this.formatTransaction(created, role), replayed: false };
     } catch (err) {
       // Dua request berkunci sama datang bersamaan: yang kalah kena unique violation
       if (
@@ -167,23 +244,23 @@ export class TransactionsService {
         err instanceof Prisma.PrismaClientKnownRequestError &&
         err.code === 'P2002'
       ) {
-        const existing = await this.findByIdempotencyKey(input.idempotencyKey);
+        const existing = await this.findByIdempotencyKey(input.idempotencyKey, role);
         if (existing) return { trx: existing, replayed: true };
       }
       throw err;
     }
   }
 
-  private async findByIdempotencyKey(key: string) {
+  private async findByIdempotencyKey(key: string, role: string) {
     const trx = await this.prisma.transaction.findUnique({
       where: { idempotencyKey: key },
       include: trxInclude,
     });
-    return trx ? this.formatTransaction(trx) : null;
+    return trx ? this.formatTransaction(trx, role) : null;
   }
 
   // ─── FIND ALL TRANSACTIONS ─────────────────────────────────
-  async findAll(query: TransactionQueryInput) {
+  async findAll(query: TransactionQueryInput, role: string) {
     const page = Math.max(1, parseInt(query.page ?? '1'));
     const limit = Math.min(100, Math.max(1, parseInt(query.limit ?? '20')));
     const skip = (page - 1) * limit;
@@ -208,19 +285,19 @@ export class TransactionsService {
     ]);
 
     return {
-      data: data.map((trx) => this.formatTransaction(trx)),
+      data: data.map((trx) => this.formatTransaction(trx, role)),
       meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
     };
   }
 
   // ─── FIND TRANSACTION BY ID ────────────────────────────────
-  async findById(id: string) {
+  async findById(id: string, role: string) {
     const trx = await this.prisma.transaction.findUnique({
       where: { id },
       include: trxInclude,
     });
     if (!trx) return null;
-    return this.formatTransaction(trx);
+    return this.formatTransaction(trx, role);
   }
 
   // ─── CANCEL TRANSACTION ─────────────────────────────────────
@@ -290,7 +367,8 @@ export class TransactionsService {
   }
 
   // ─── FORMAT RESPONSE ────────────────────────────────────────
-  private formatTransaction(trx: TransactionWithRelations) {
+  // Modal hanya untuk admin (role dari database, bukan dari token)
+  private formatTransaction(trx: TransactionWithRelations, role: string) {
     return {
       id: trx.id,
       invoiceNumber: trx.invoiceNumber,
@@ -308,7 +386,11 @@ export class TransactionsService {
         productId: item.productId,
         productName: item.product.name,
         quantity: item.quantity,
-        buyPrice: Number(item.buyPrice),
+        packageId: item.packageId,
+        packageName: item.packageName,
+        qtyPerPackage: item.qtyPerPackage,
+        packageQuantity: item.packageQuantity,
+        buyPrice: role === 'ADMIN' ? Number(item.buyPrice) : null,
         sellPrice: Number(item.sellPrice),
         subtotal: Number(item.subtotal),
       })),

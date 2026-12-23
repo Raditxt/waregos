@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-12-22. Owner: Raditya. Update this file when a stage finishes.
+Last updated: 2026-12-23. Owner: Raditya. Update this file when a stage finishes.
 
 ## Where we are
 
@@ -21,9 +21,9 @@ Last updated: 2026-12-22. Owner: Raditya. Update this file when a stage finishes
 The PM granted an exception to the 24 Dec freeze: packages (ADR 0009) must be live and usable before 1 January 2027. The interim box products (ticket 13) are cancelled.
 
 - API part 1 (22 Dec): tickets 04 and 03 (**done 22 Dec**, not released yet).
-- API part 2 (23 Dec): tickets 05 and 07, then the API release (ticket 14, step 1).
+- API part 2 (23 Dec): tickets 05, 07 and 06 (**done 23 Dec**, not released yet), then the API release (ticket 14, step 1).
 - Web (08, 10, 11, then 12): dates from the PM. Merged only after the API part 2 release.
-- Purchase per package: 06 needs a second API release (no new migration), then the web part 09. Dates from the PM. If 06 is ready before the part 2 release, it goes out in the same release.
+- Purchase per package: 06 was ready before the part 2 release, so it goes out in the same release. The web part is 09; date from the PM.
 
 ## Scope rule (2026-12-02)
 

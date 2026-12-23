@@ -220,6 +220,7 @@ npx tsx apps/api/src/shared/trust-proxy.test.ts
 npx tsx apps/api/src/shared/input-limits.test.ts
 npx tsx apps/api/src/shared/body-limit.test.ts
 npx tsx apps/api/src/shared/line-totals.test.ts
+npx tsx packages/utils/src/moving-average-cost.test.ts
 npx tsx apps/web/src/lib/config.test.ts
 ```
 

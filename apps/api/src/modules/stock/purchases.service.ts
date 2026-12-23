@@ -1,8 +1,10 @@
 import { PrismaClient, Prisma, StockMovementType } from '@prisma/client';
-import { CreatePurchaseInput, PurchaseQueryInput } from './purchases.schema';
-import { generateInvoiceNumber, startOfDay, endOfDay } from '@waregos/utils';
+import { CreatePurchaseInput, MAX_LINE_QUANTITY, PurchaseQueryInput } from './purchases.schema';
+import { generateInvoiceNumber, startOfDay, endOfDay, movingAverageCost } from '@waregos/utils';
 import { PurchaseWithRelations } from '../../shared/prisma-types';
 import { parseExpiry } from '../../shared/expiry';
+import { packageLabel } from '../../shared/barcode';
+import { toSen } from '../../shared/line-totals';
 
 export class PurchaseError extends Error {
   constructor(message: string) {
@@ -26,27 +28,21 @@ export class PurchasesService {
 
   async create(input: CreatePurchaseInput, userId: string) {
     const purchasedAt = this.resolvePurchasedAt(input);
-    const lines = input.items.map((item, index) => ({
-      index,
-      productId: item.productId,
-      quantity: item.quantity,
-      buyPrice: item.buyPrice,
-      expiry: item.expiryDate ? parseExpiry(item.expiryDate) : null,
-    }));
-    const productIds = [...new Set(lines.map((l) => l.productId))];
+    const productIds = [...new Set(input.items.map((i) => i.productId))];
 
     const purchase = await this.prisma.$transaction(
       async (tx) => {
         const found = await tx.product.findMany({
           where: { id: { in: productIds }, isActive: true },
-          select: { id: true },
+          select: { id: true, name: true },
         });
         if (found.length !== productIds.length) {
           throw new PurchaseError('Satu atau lebih produk tidak ditemukan');
         }
 
+        const lines = await this.resolveLines(tx, input, new Map(found.map((p) => [p.id, p.name])));
         const supplierId = await this.resolveSupplierId(tx, input);
-        const totalAmount = lines.reduce((sum, l) => sum + l.buyPrice * l.quantity, 0);
+        const totalAmount = lines.reduce((sum, l) => sum + toSen(l.subtotal), 0) / 100;
 
         const prc = await tx.purchase.create({
           data: {
@@ -63,8 +59,9 @@ export class PurchasesService {
                 productId: l.productId,
                 quantity: l.quantity,
                 buyPrice: l.buyPrice,
-                subtotal: l.buyPrice * l.quantity,
+                subtotal: l.subtotal,
                 expiryDate: l.expiry,
+                ...l.snapshot,
               })),
             },
           },
@@ -81,9 +78,9 @@ export class PurchasesService {
             UPDATE products
             SET stock = stock + ${line.quantity}::int,
                 buy_price = CASE
-                  WHEN stock <= 0 OR buy_price IS NULL THEN ${line.buyPrice}::numeric
+                  WHEN stock <= 0 OR buy_price IS NULL THEN ROUND(${line.subtotal}::numeric / ${line.quantity}::int, 2)
                   ELSE ROUND(
-                    (stock * buy_price + ${line.quantity}::int * ${line.buyPrice}::numeric)
+                    (stock * buy_price + ${line.subtotal}::numeric)
                     / (stock + ${line.quantity}::int), 2)
                 END,
                 updated_at = (NOW() AT TIME ZONE 'UTC')
@@ -101,7 +98,12 @@ export class PurchasesService {
             quantity: line.quantity,
             stockBefore: stockAfter - line.quantity,
             stockAfter,
-            unitCost: line.buyPrice,
+            unitCost: movingAverageCost({
+              stock: 0,
+              cost: null,
+              quantity: line.quantity,
+              subtotal: line.subtotal,
+            }),
             purchaseId: prc.id,
             userId,
           });
@@ -153,6 +155,54 @@ export class PurchasesService {
     });
     if (!prc) return null;
     return this.formatPurchase(prc);
+  }
+
+  // Ubah baris nota menjadi satuan dasar + snapshot kemasan
+  private async resolveLines(
+    tx: Prisma.TransactionClient,
+    input: CreatePurchaseInput,
+    productNames: Map<string, string>
+  ) {
+    const packageIds = input.items.flatMap((i) => (i.packageId ? [i.packageId] : []));
+    const packages =
+      packageIds.length > 0
+        ? await tx.productPackage.findMany({ where: { id: { in: packageIds }, isActive: true } })
+        : [];
+    const packageMap = new Map(packages.map((p) => [p.id, p] as const));
+
+    return input.items.map((item, index) => {
+      const productName = productNames.get(item.productId)!;
+      const pkg = item.packageId ? packageMap.get(item.packageId) : null;
+      if (pkg === undefined || (pkg && pkg.productId !== item.productId)) {
+        throw new PurchaseError(`Kemasan ${productName} tidak ditemukan`);
+      }
+      if (pkg && !pkg.canBuy) {
+        throw new PurchaseError(
+          `Kemasan ${packageLabel(productName, pkg.name, pkg.qtyPerPackage)} tidak bisa dibeli`
+        );
+      }
+
+      // Schema menjamin salah satu terisi: packageQuantity (kemasan) atau quantity (satuan dasar)
+      const boughtQuantity = pkg ? item.packageQuantity! : item.quantity!;
+      const quantity = boughtQuantity * (pkg?.qtyPerPackage ?? 1);
+      if (quantity > MAX_LINE_QUANTITY) {
+        throw new PurchaseError(`Jumlah ${productName} terlalu besar (${quantity} satuan)`);
+      }
+      return {
+        index,
+        productId: item.productId,
+        quantity,
+        buyPrice: item.buyPrice,
+        subtotal: toSen(boughtQuantity * item.buyPrice) / 100,
+        expiry: item.expiryDate ? parseExpiry(item.expiryDate) : null,
+        snapshot: pkg && {
+          packageId: pkg.id,
+          packageName: pkg.name,
+          qtyPerPackage: pkg.qtyPerPackage,
+          packageQuantity: boughtQuantity,
+        },
+      };
+    });
   }
 
   private resolvePurchasedAt(input: CreatePurchaseInput): Date {
@@ -210,6 +260,10 @@ export class PurchasesService {
         productName: item.product.name,
         unitSymbol: item.product.unit.symbol,
         quantity: item.quantity,
+        packageId: item.packageId,
+        packageName: item.packageName,
+        qtyPerPackage: item.qtyPerPackage,
+        packageQuantity: item.packageQuantity,
         buyPrice: Number(item.buyPrice),
         subtotal: Number(item.subtotal),
         expiryDate: item.expiryDate ? item.expiryDate.toISOString().slice(0, 10) : null,

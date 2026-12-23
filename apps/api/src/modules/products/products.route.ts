@@ -8,6 +8,7 @@ import {
 } from './products.schema';
 import { JwtPayload } from '@waregos/types';
 import { Prisma } from '@prisma/client';
+import { BarcodeTakenError } from '../../shared/barcode';
 import { ok, validationError, notFound, badRequest } from '../../shared/response';
 
 export async function productsRoutes(app: FastifyInstance) {
@@ -46,11 +47,11 @@ export async function productsRoutes(app: FastifyInstance) {
     const payload = request.user as JwtPayload;
     const service = new ProductsService(app.prisma, payload.role);
     const { barcode } = request.params as { barcode: string };
-    const product = await service.findByBarcode(barcode);
-    if (!product) {
+    const found = await service.findByBarcode(barcode);
+    if (!found) {
       return reply.code(404).send(notFound('Produk'));
     }
-    return reply.send(ok(product));
+    return reply.send(ok(found));
   });
 
   app.get('/:id/price-history', { preHandler: [app.adminOnly] }, async (request, reply) => {
@@ -110,6 +111,10 @@ export async function productsRoutes(app: FastifyInstance) {
           supplierName: l.purchase.supplier?.name ?? null,
           supplierRef: l.purchase.supplierRef,
           quantity: l.quantity,
+          packageId: l.packageId,
+          packageName: l.packageName,
+          qtyPerPackage: l.qtyPerPackage,
+          packageQuantity: l.packageQuantity,
           buyPrice: Number(l.buyPrice),
           expiryDate: l.expiryDate ? l.expiryDate.toISOString().slice(0, 10) : null,
         }))
@@ -134,7 +139,15 @@ export async function productsRoutes(app: FastifyInstance) {
     if (!result.success) {
       return reply.code(400).send(validationError(result.error.errors[0].message));
     }
-    const product = await service.create(result.data);
+    let product;
+    try {
+      product = await service.create(result.data);
+    } catch (err: unknown) {
+      if (err instanceof BarcodeTakenError) {
+        return reply.code(400).send(badRequest(err.message, 'BARCODE_TAKEN'));
+      }
+      throw err;
+    }
 
     const payload = request.user as JwtPayload;
     await activityService.log({
@@ -160,13 +173,16 @@ export async function productsRoutes(app: FastifyInstance) {
 
     try {
       const service = new ProductsService(app.prisma, 'ADMIN');
-      const product = await service.update(id, result.data);
+      const { product, oldSellPrice } = await service.update(id, result.data);
 
       await activityService.log({
         userId: payload.sub,
         action: 'UPDATE_PRODUCT',
         entityType: 'product',
         entityId: id,
+        ...(product.sellPrice !== oldSellPrice && {
+          details: { oldSellPrice, newSellPrice: product.sellPrice },
+        }),
         ipAddress: request.ip,
       });
 
@@ -174,6 +190,9 @@ export async function productsRoutes(app: FastifyInstance) {
     } catch (err: unknown) {
       if (err instanceof ProductNotFoundError) {
         return reply.code(404).send(notFound('Produk'));
+      }
+      if (err instanceof BarcodeTakenError) {
+        return reply.code(400).send(badRequest(err.message, 'BARCODE_TAKEN'));
       }
       const message = err instanceof Error ? err.message : 'Terjadi kesalahan';
       request.log.error({ err, productId: id }, 'Failed to update product');

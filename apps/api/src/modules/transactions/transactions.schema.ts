@@ -3,8 +3,11 @@ import { MAX_TRANSACTION_ITEMS } from '@waregos/utils'
 
 export const transactionItemSchema = z.object({
   productId: z.string().uuid({ message: 'Produk tidak valid' }),
+  // Kosong = satuan dasar. Kalau diisi, quantity adalah jumlah kemasan (ADR 0009).
+  packageId: z.string().uuid({ message: 'Kemasan tidak valid' }).nullish(),
   quantity: z.number().int().positive({ message: 'Jumlah harus lebih dari 0' }),
-  sellPrice: z.number().positive({ message: 'Harga jual harus lebih dari 0' }),
+  // Harga selalu dari database. Nilai ini hanya untuk mendeteksi harga yang berubah.
+  sellPrice: z.number().positive({ message: 'Harga jual harus lebih dari 0' }).optional(),
 })
 
 export const createTransactionSchema = z.object({
