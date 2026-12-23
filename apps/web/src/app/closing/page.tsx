@@ -53,11 +53,6 @@ export default function ClosingPage() {
   }, [])
 
   useEffect(() => {
-    const init = async () => { await fetchClosing(today) }
-    init()
-  },)
-
-  useEffect(() => {
     const run = async () => { await fetchClosing(selectedDate) }
     run()
   }, [selectedDate, fetchClosing])
