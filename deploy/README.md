@@ -63,11 +63,15 @@ Lalu `dc up -d api` (dan `cloudflared` setelah tunnel siap).
 
 ## Rilis
 
-1. Backup manual dulu (setelah tiket 05 ada).
-2. Kalau rilis membawa migrasi: `dc --profile ops run --rm migrate`.
+File migrasi ada di dalam image API, jadi image baru harus sudah ditarik sebelum `migrate`. Dengan tag
+lama, `migrate` memakai image lama dan tidak melihat migrasi baru.
+
+1. Backup manual: `dc --profile ops run --rm --no-deps backup`.
+2. `git -C repo fetch && git -C repo checkout <sha>`.
 3. Di `.env`, ubah `API_IMAGE_TAG` ke SHA baru dan simpan SHA lama sebagai komentar.
-   `git -C repo fetch && git -C repo checkout <sha>`.
-4. `dc pull && dc up -d`.
+4. `dc pull`.
+5. Kalau rilis membawa migrasi: `dc --profile ops run --rm migrate`. Baca baris `Datasource`: harus `db:5432`.
+6. `dc up -d`.
 
 ## Backup (ADR 0007)
 

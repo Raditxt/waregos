@@ -318,3 +318,15 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 
 - **Decision: no interim box products.** Raditya rejected ticket 13; ADR 0009 decision 12 is withdrawn. Reason: packages are built now instead of in January, so a stopgap would only add stock to move later.
 - **Decision (PM): exception to the 24 Dec feature freeze for packages**, which must be live before 1 January 2027.
+
+## 2026-12-23: Packages API released (ticket 14 step 1)
+
+- Release on 2026-12-23, 06:35–06:41Z. Production API `712a981` → `9e9c7e1` (PR #51 and #54, `.scratch/kemasan-harga/` 03–07). Purchase per package (06) went out in the same release, so no second API release is needed.
+- Backups: `waregos-20261223-063549Z.dump.age` before and `waregos-20261223-063854Z.dump.age` after.
+- Migration `20261222085838_add_product_packages` applied on `db:5432`; 15 migrations in total. Row counts did not change: 23 products, 0 transactions, 0 purchases, 0 stock movements.
+- From outside: `/health` 200, the package routes return 401 without a token. The old web was checked by hand as admin and cashier. Memory: `api` 49 of 256 MiB.
+- **Decision: the size of a package is fixed once it is created** (ADR 0009 decision 2). A new size means deleting the package and creating a new one, which may reuse the barcode.
+- Reason: a sale only detects a changed price. If a box in the cart went from 5 to 6 pcs at the same price, the sale would silently deduct 6. With a fixed size, the old package is inactive and the sale is rejected.
+- **Decision: no test sale in production.** The first real sale after the opening stock is the check, and the web merge does not wait for it.
+- **Lesson: the documented release order was wrong.** It put `migrate` before the tag change, but the migrations are inside the API image, so with the old tag `migrate` runs the old image and does not see the new migration. The right order is backup, `git fetch` + checkout the SHA, change `API_IMAGE_TAG`, `dc pull`, `migrate`, `dc up -d`. Fixed in `deploy/README.md`, ADR 0006, `docs/architecture.md`, `docs/roadmap.md` and ticket 14.
+- Next: web 08, 10, 11, then 09. Dates from the PM.

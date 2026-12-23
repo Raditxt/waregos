@@ -135,7 +135,7 @@ flowchart LR
 
 - The web is built from `main` by Cloudflare Pages with `NEXT_PUBLIC_API_URL=https://api.waregos.com/api`. Production auto-deploy is on, so every merge into `main` goes live on the web right away; the API is released by hand and can lag behind `main`. `waregos.pages.dev` serves the same build and is also allowed by `CORS_ORIGINS`.
 - No inbound web ports and no DNS record pointing at the server. The API and Postgres are reachable only on the internal Compose network (ADR 0008).
-- Images are built in GitHub Actions and tagged with the full commit SHA. Releases are manual: backup, migrate, change `API_IMAGE_TAG`, `pull && up -d` (ADR 0006, `deploy/README.md`).
+- Images are built in GitHub Actions and tagged with the full commit SHA. Releases are manual: backup, `git fetch` + checkout the SHA, change `API_IMAGE_TAG`, `dc pull`, migrate, `dc up -d` (ADR 0006, `deploy/README.md`).
 - Backups are `age`-encrypted, shipped to R2 and watched by healthchecks.io; the cutover was gated by a passed restore drill (ADR 0007).
 
 ### Before cutover (history, until VM-15)

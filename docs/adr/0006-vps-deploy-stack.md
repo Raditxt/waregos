@@ -65,8 +65,13 @@ Total of all limits about 830 MB. These are **targets, verified with `docker sta
 ### Release and rollback
 
 1. Manual backup (`docker compose run --rm backup`).
-2. `migrate` (if the release has migrations).
-3. Change `API_IMAGE_TAG` in `.env`, keeping the previous tag as a comment, `git checkout <sha>` in the repo, `docker compose pull && docker compose up -d`.
+2. `git fetch` and `git checkout <sha>` in the repo.
+3. Change `API_IMAGE_TAG` in `.env`, keeping the previous tag as a comment.
+4. `docker compose pull`.
+5. `migrate` (if the release has migrations).
+6. `docker compose up -d`.
+
+_Order corrected 2026-12-23:_ `migrate` used to come before the tag change. The migrations are inside the API image, so the new image must be pulled first.
 
 - Migrations must stay **compatible with the previous image** (expand/contract), so rollback is "put the old tag back".
 - When a migration cannot be made compatible, the manual backup is mandatory and **rollback means restore**.
