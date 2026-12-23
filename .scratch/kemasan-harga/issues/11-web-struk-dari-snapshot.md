@@ -14,7 +14,7 @@ ADR: 0009 (keputusan 4)
 
 ## Acceptance
 
-- [ ] Di lokal: jual 2 Box isi 5, lalu ubah isi kemasan jadi 6 dan namanya → struk/detail transaksi lama tetap
+- [ ] Di lokal: jual 2 Box isi 5, lalu ubah nama dan harga kemasannya (isi terkunci, ADR 0009) → struk/detail transaksi lama tetap
       "2 Box (isi 5) @ Rp11.000".
 - [ ] `cd apps/web; npx tsc --noEmit` lulus.
 

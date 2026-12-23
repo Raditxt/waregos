@@ -5,6 +5,7 @@ export type ProductWithRelations = Prisma.ProductGetPayload<{
   include: {
     category: { select: { id: true; name: true } }
     unit: { select: { id: true; name: true; symbol: true } }
+    packages: true
   }
 }>
 

@@ -38,6 +38,7 @@ import { logger } from './shared/logger';
 import { authRoutes } from './modules/auth/auth.route';
 import { usersRoutes } from './modules/users/users.route';
 import { productsRoutes } from './modules/products/products.route';
+import { packagesRoutes } from './modules/products/packages.route';
 import { catalogRoutes } from './modules/catalog/catalog.route';
 import { transactionsRoutes } from './modules/transactions/transactions.route';
 import { purchasesRoutes } from './modules/stock/purchases.route';
@@ -72,6 +73,7 @@ const start = async () => {
     await app.register(authRoutes, { prefix: '/api/auth' });
     await app.register(usersRoutes, { prefix: '/api/users' });
     await app.register(productsRoutes, { prefix: '/api/products' });
+    await app.register(packagesRoutes, { prefix: '/api/products' });
     await app.register(catalogRoutes, { prefix: '/api/catalog' });
     await app.register(transactionsRoutes, { prefix: '/api/transactions' });
     await app.register(purchasesRoutes, { prefix: '/api/purchases' });

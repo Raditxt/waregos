@@ -3,6 +3,8 @@ import { CreateProductInput, UpdateProductInput, ProductQueryInput } from './pro
 import { ProductWithRelations } from '../../shared/prisma-types';
 import { parsePagination, buildMeta } from '../../shared/pagination';
 import { shopDateString } from '@waregos/utils';
+import { assertBarcodeFree, lockBarcodes, normalizeBarcode } from '../../shared/barcode';
+import { formatPackage } from './packages.service';
 import {
   Allocation,
   ExpiryStatus,
@@ -11,6 +13,14 @@ import {
   layerStatus,
   summarizeLayers,
 } from '../../shared/expiry-layers';
+
+const TX_OPTIONS = { maxWait: 5000, timeout: 20000 };
+
+const PRODUCT_INCLUDE = {
+  category: { select: { id: true, name: true } },
+  unit: { select: { id: true, name: true, symbol: true } },
+  packages: { where: { isActive: true }, orderBy: [{ qtyPerPackage: 'asc' }, { name: 'asc' }] },
+} satisfies Prisma.ProductInclude;
 
 export class ProductNotFoundError extends Error {
   constructor(message = 'Produk tidak ditemukan') {
@@ -62,10 +72,7 @@ export class ProductsService {
         skip,
         take: limit,
         orderBy: { name: 'asc' },
-        include: {
-          category: { select: { id: true, name: true } },
-          unit: { select: { id: true, name: true, symbol: true } },
-        },
+        include: PRODUCT_INCLUDE,
       }),
       this.prisma.product.count({ where }),
     ]);
@@ -81,10 +88,7 @@ export class ProductsService {
   async findById(id: string) {
     const product = await this.prisma.product.findUnique({
       where: { id },
-      include: {
-        category: { select: { id: true, name: true } },
-        unit: { select: { id: true, name: true, symbol: true } },
-      },
+      include: PRODUCT_INCLUDE,
     });
     if (!product) return null;
     const layers = await this.loadLayers([product]);
@@ -92,79 +96,103 @@ export class ProductsService {
   }
 
   async findByBarcode(barcode: string) {
-    const product = await this.prisma.product.findUnique({
-      where: { barcode },
-      include: {
-        category: { select: { id: true, name: true } },
-        unit: { select: { id: true, name: true, symbol: true } },
-      },
+    const product = await this.prisma.product.findFirst({
+      where: { isActive: true, OR: [{ barcode }, { packages: { some: { barcode, isActive: true } } }] },
+      include: PRODUCT_INCLUDE,
     });
     if (!product) return null;
     const layers = await this.loadLayers([product]);
-    return this.formatProduct(product, layers.get(product.id));
+    const pkg = product.packages.find((p) => p.barcode === barcode);
+    return {
+      product: this.formatProduct(product, layers.get(product.id)),
+      package: pkg ? formatPackage(pkg) : null,
+    };
   }
 
   async create(input: CreateProductInput) {
-    const product = await this.prisma.product.create({
-      data: {
-        name: input.name,
-        sku: input.sku,
-        barcode: input.barcode,
-        categoryId: input.categoryId,
-        unitId: input.unitId,
-        buyPrice: input.buyPrice,
-        sellPrice: input.sellPrice,
-        stock: input.stock ?? 0,
-        minStock: input.minStock ?? 5,
-        expiryDate: input.expiryDate ? new Date(input.expiryDate) : null,
-        expiryAlertDays: input.expiryAlertDays ?? 7,
-      },
-      include: {
-        category: { select: { id: true, name: true } },
-        unit: { select: { id: true, name: true, symbol: true } },
-      },
-    });
+    const barcode = normalizeBarcode(input.barcode);
+    const product = await this.prisma.$transaction(async (tx) => {
+      if (barcode !== null) {
+        await lockBarcodes(tx);
+        await assertBarcodeFree(tx, barcode);
+      }
+      return tx.product.create({
+        data: {
+          name: input.name,
+          sku: input.sku,
+          barcode,
+          categoryId: input.categoryId,
+          unitId: input.unitId,
+          buyPrice: input.buyPrice,
+          sellPrice: input.sellPrice,
+          stock: input.stock ?? 0,
+          minStock: input.minStock ?? 5,
+          expiryDate: input.expiryDate ? new Date(input.expiryDate) : null,
+          expiryAlertDays: input.expiryAlertDays ?? 7,
+        },
+        include: PRODUCT_INCLUDE,
+      });
+    }, TX_OPTIONS);
     return this.formatProduct(product);
   }
 
   async update(id: string, input: UpdateProductInput) {
-    const existing = await this.prisma.product.findUnique({ where: { id }, select: { id: true } });
-    if (!existing) throw new ProductNotFoundError();
+    return this.prisma.$transaction(async (tx) => {
+      const barcode = input.barcode !== undefined ? normalizeBarcode(input.barcode) : undefined;
+      if (barcode) await lockBarcodes(tx);
 
-    const product = await this.prisma.product.update({
-      where: { id },
-      data: {
-        ...(input.name !== undefined && { name: input.name }),
-        ...(input.sku !== undefined && { sku: input.sku }),
-        ...(input.barcode !== undefined && { barcode: input.barcode }),
-        ...(input.categoryId !== undefined && { categoryId: input.categoryId }),
-        ...(input.unitId !== undefined && { unitId: input.unitId }),
-        ...(input.sellPrice !== undefined && { sellPrice: input.sellPrice }),
-        ...(input.minStock !== undefined && { minStock: input.minStock }),
-        ...(input.expiryDate !== undefined && {
-          expiryDate: input.expiryDate ? new Date(input.expiryDate) : null,
-        }),
-        ...(input.expiryAlertDays !== undefined && {
-          expiryAlertDays: input.expiryAlertDays,
-        }),
-      },
-      include: {
-        category: { select: { id: true, name: true } },
-        unit: { select: { id: true, name: true, symbol: true } },
-      },
-    });
+      // Dikunci supaya harga lama di audit log adalah harga yang benar-benar diganti
+      const [existing] = await tx.$queryRaw<{ sell_price: Prisma.Decimal }[]>`
+        SELECT sell_price FROM products WHERE id = ${id} FOR UPDATE
+      `;
+      if (!existing) throw new ProductNotFoundError();
 
-    return this.formatProduct(product);
+      if (barcode) {
+        // Box milik produk ini yang barcode-nya sama dianggap tanpa barcode (ADR 0009, keputusan 3)
+        await tx.productPackage.updateMany({
+          where: { productId: id, barcode },
+          data: { barcode: null },
+        });
+        await assertBarcodeFree(tx, barcode, { productId: id });
+      }
+
+      const product = await tx.product.update({
+        where: { id },
+        data: {
+          ...(input.name !== undefined && { name: input.name }),
+          ...(input.sku !== undefined && { sku: input.sku }),
+          ...(barcode !== undefined && { barcode }),
+          ...(input.categoryId !== undefined && { categoryId: input.categoryId }),
+          ...(input.unitId !== undefined && { unitId: input.unitId }),
+          ...(input.sellPrice !== undefined && { sellPrice: input.sellPrice }),
+          ...(input.minStock !== undefined && { minStock: input.minStock }),
+          ...(input.expiryDate !== undefined && {
+            expiryDate: input.expiryDate ? new Date(input.expiryDate) : null,
+          }),
+          ...(input.expiryAlertDays !== undefined && {
+            expiryAlertDays: input.expiryAlertDays,
+          }),
+        },
+        include: PRODUCT_INCLUDE,
+      });
+
+      return { product: this.formatProduct(product), oldSellPrice: Number(existing.sell_price) };
+    }, TX_OPTIONS);
   }
 
   async delete(id: string): Promise<void> {
-    const existing = await this.prisma.product.findUnique({ where: { id } });
-    if (!existing) throw new ProductNotFoundError();
+    await this.prisma.$transaction(async (tx) => {
+      await lockBarcodes(tx);
+      const existing = await tx.product.findUnique({ where: { id }, select: { id: true } });
+      if (!existing) throw new ProductNotFoundError();
 
-    await this.prisma.product.update({
-      where: { id },
-      data: { isActive: false },
-    });
+      await tx.product.update({ where: { id }, data: { isActive: false } });
+      // Kemasannya ikut nonaktif dan barcode-nya dilepas; setelah ini tidak ada endpoint yang bisa melepasnya
+      await tx.productPackage.updateMany({
+        where: { productId: id, isActive: true },
+        data: { isActive: false, barcode: null },
+      });
+    }, TX_OPTIONS);
   }
 
   async getLowStock() {
@@ -347,6 +375,7 @@ export class ProductsService {
       expiredQuantity: summary ? summary.expiredQuantity : 0,
       expiringSoonQuantity: summary ? summary.expiringSoonQuantity : 0,
       untrackedQuantity: alloc ? alloc.untracked : p.stock,
+      packages: p.packages.map(formatPackage),
       isActive: p.isActive,
       createdAt: p.createdAt.toISOString(),
       updatedAt: p.updatedAt.toISOString(),
