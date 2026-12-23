@@ -83,7 +83,7 @@ export interface TransactionItemRequest {
 
 export interface CreateTransactionRequest {
   items: TransactionItemRequest[]
-  paymentMethod: 'CASH' | 'TRANSFER' | 'QRIS' | 'DEBT'
+  paymentMethod: 'CASH' | 'DEBT'
   paidAmount: number
   customerName?: string
   notes?: string

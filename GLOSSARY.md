@@ -46,7 +46,7 @@ Domain terms used in Waregos. The UI and API messages use the Indonesian term; c
 
 ## Selling
 
-**Transaksi / Transaction.** One POS sale with an invoice number. Payment method `CASH`, `TRANSFER`, `QRIS` (confirmed by hand) or `DEBT`. Cancelling keeps the record (`CANCELLED`) and returns the stock.
+**Transaksi / Transaction.** One POS sale with an invoice number. Payment method `CASH` or `DEBT`. `QRIS` and `TRANSFER` are old enum values only; the API does not accept them. Cancelling keeps the record (`CANCELLED`) and returns the stock.
 
 **Hutang / Customer debt** (`DebtTransaction`). An append-only ledger per customer, keyed by the normalized, case-insensitive name. Entry types: `DEBT` (+), `PAYMENT` (−), `CANCEL` (−, reversing entry). The balance is their signed sum. Avoid "edit debt".
 

@@ -11,7 +11,7 @@ import { id } from 'date-fns/locale'
 import {
   Search, X, Plus, Minus, Trash2, CheckCircle2,
   ShoppingCart, Loader2, CreditCard, Banknote,
-  Smartphone, Receipt, Clock, AlertCircle
+  Receipt, Clock, AlertCircle
 } from 'lucide-react'
 
 interface Product {
@@ -44,7 +44,7 @@ interface Receipt {
   createdAt: string
 }
 
-type PaymentMethod = 'CASH' | 'QRIS' | 'DEBT'
+type PaymentMethod = 'CASH' | 'DEBT'
 
 const PAYMENT_METHODS: {
   key: PaymentMethod
@@ -53,7 +53,6 @@ const PAYMENT_METHODS: {
   color: string
 }[] = [
   { key: 'CASH', label: 'Tunai', icon: Banknote, color: '#22c55e' },
-  { key: 'QRIS', label: 'QRIS', icon: Smartphone, color: '#8b5cf6' },
   { key: 'DEBT', label: 'Hutang', icon: CreditCard, color: '#f59e0b' },
 ]
 
@@ -66,7 +65,6 @@ export default function PosPage() {
   const [paidAmount, setPaidAmount] = useState('')
   const [customerName, setCustomerName] = useState('')
   const [customerSuggestions, setCustomerSuggestions] = useState<string[]>([])
-  const [qrisConfirmed, setQrisConfirmed] = useState(false)
   const [isCheckingOut, setIsCheckingOut] = useState(false)
   const [receipt, setReceipt] = useState<Receipt | null>(null)
   const [lastSaved, setLastSaved] = useState<string | null>(null)
@@ -171,7 +169,6 @@ export default function PosPage() {
   const handleSelectPaymentMethod = (method: PaymentMethod) => {
     if (method === paymentMethod) return
     setPaymentMethod(method)
-    setQrisConfirmed(false)   
   }
 
   const quickPay = (total: number): number[] => {
@@ -194,10 +191,6 @@ export default function PosPage() {
     }
     if (paymentMethod === 'DEBT' && !customerName.trim()) {
       toast.error('Nama pelanggan wajib diisi untuk transaksi hutang')
-      return
-    }
-    if (paymentMethod === 'QRIS' && !qrisConfirmed) {
-      toast.error('Konfirmasi pembayaran QRIS terlebih dahulu')
       return
     }
 
@@ -244,7 +237,6 @@ export default function PosPage() {
       setPaidAmount('')
       setCustomerName('')
       setPaymentMethod('CASH')
-      setQrisConfirmed(false)
       checkoutKeyRef.current = null
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -607,31 +599,6 @@ export default function PosPage() {
             </div>
           )}
 
-          {paymentMethod === 'QRIS' && (
-            <div
-              className="px-3 py-3 rounded-xl space-y-2"
-              style={{ background: 'rgba(139,92,246,0.1)', border: '1px solid rgba(139,92,246,0.2)' }}
-            >
-              <p className="text-xs font-semibold" style={{ color: '#8b5cf6' }}>
-                KONFIRMASI QRIS
-              </p>
-              <p className="text-xs" style={{ color: '#8b5cf6' }}>
-                Pastikan notifikasi pembayaran QRIS sudah masuk sebelum menyelesaikan transaksi.
-              </p>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={qrisConfirmed}
-                  onChange={(e) => setQrisConfirmed(e.target.checked)}
-                  className="w-3.5 h-3.5 accent-violet-500"
-                />
-                <span className="text-xs font-medium" style={{ color: '#8b5cf6' }}>
-                  QRIS sudah diterima
-                </span>
-              </label>
-            </div>
-          )}
-
           {paymentMethod === 'DEBT' && (
             <div className="space-y-2 relative">
               <p className="text-xs font-semibold" style={{ color: 'var(--muted-foreground)' }}>
@@ -709,8 +676,7 @@ export default function PosPage() {
               cart.length === 0 ||
               isMarginViolation ||
               (paymentMethod === 'CASH' && paidAmountNum < totalAmount) ||
-              (paymentMethod === 'DEBT' && !customerName.trim()) ||
-              (paymentMethod === 'QRIS' && !qrisConfirmed)
+              (paymentMethod === 'DEBT' && !customerName.trim())
             }
             className="w-full py-3.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all"
             style={{
@@ -794,13 +760,6 @@ export default function PosPage() {
                   <div className="flex justify-between text-sm">
                     <span style={{ color: '#f59e0b' }}>Hutang atas nama</span>
                     <span className="font-bold" style={{ color: '#f59e0b' }}>{receipt.customerName}</span>
-                  </div>
-                )}
-
-                {receipt.paymentMethod === 'QRIS' && (
-                  <div className="flex justify-between text-sm">
-                    <span style={{ color: '#8b5cf6' }}>QRIS</span>
-                    <span className="font-bold" style={{ color: '#8b5cf6' }}>{formatRupiah(receipt.totalAmount)}</span>
                   </div>
                 )}
               </div>

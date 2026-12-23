@@ -137,8 +137,8 @@ export class TransactionsService {
           throw new Error('Nama pelanggan wajib diisi untuk transaksi hutang');
         }
 
-        // Tunai: sesuai input. QRIS: dibayar pas. Hutang: belum dibayar.
-        const paidAmount = isCash ? input.paidAmount : input.paymentMethod === 'QRIS' ? totalAmount : 0;
+        // Tunai: sesuai input. Hutang: belum dibayar.
+        const paidAmount = isCash ? input.paidAmount : 0;
         const changeAmount = isCash ? (toSen(input.paidAmount) - totalSen) / 100 : 0;
 
         // 5. Buat transaksi

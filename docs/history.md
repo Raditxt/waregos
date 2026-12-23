@@ -165,6 +165,14 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - `deploy/README.md` fixed for what differed: images from GHCR by default, a laptop-only port override kept outside the repo, login needs the freeze dump (no seed), and `dc down -v` to clean up. Run `\password` one per paste: pasting several lines makes the next line the password, and it only shows up later as `P1000` in `migrate`.
 - Next: VM-10 (VPS stack up, infra chat), then VM-10b.
 
+## 2026-11-30: Host disk check (VM-07, done)
+
+- `deploy/systemd/waregos-diskcheck.sh` with a `.service` and a daily `.timer` (`Persistent=true`) checks `/` and the Docker data root. Above 80% it pings `${HC_DISK_URL}/fail` with the numbers in the body, otherwise it pings success. Memory and swap checks are out of scope.
+- Tested locally against a stub healthchecks server: `DISK_THRESHOLD=99` pings success (exit 0), `DISK_THRESHOLD=1` pings `/fail` with the usage in the body (exit 1). Two filesystems are both reported, two paths on one filesystem are checked once, a missing path is skipped. An empty `HC_DISK_URL`, a non-numeric threshold or an unreachable healthchecks server exits non-zero. shellcheck is clean.
+- The ping URL lives in `/srv/waregos/diskcheck.env`, not in the Compose `.env`, because the systemd `EnvironmentFile` format differs.
+- The service runs as a `DynamicUser` without the docker group, so the Docker data root comes from `DISK_PATHS` (default `/ /var/lib/docker`), not from `docker info`.
+- Left for the VPS (VM-10/VM-13): install the units, first green run, and one alarm test with `DISK_THRESHOLD=1`.
+
 ## 2026-12-02: new host, December plan
 
 - **Biznet NEO Lite MS 4.2 is not renewed.** The renewal price went up and the term ends 2026-12-09. TahuHak will not use the Waregos server, so the 4 GB size (chosen for two projects) is no longer needed. Only hardening had been done there; no Waregos data was on it.
@@ -330,3 +338,11 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - **Decision: no test sale in production.** The first real sale after the opening stock is the check, and the web merge does not wait for it.
 - **Lesson: the documented release order was wrong.** It put `migrate` before the tag change, but the migrations are inside the API image, so with the old tag `migrate` runs the old image and does not see the new migration. The right order is backup, `git fetch` + checkout the SHA, change `API_IMAGE_TAG`, `dc pull`, `migrate`, `dc up -d`. Fixed in `deploy/README.md`, ADR 0006, `docs/architecture.md`, `docs/roadmap.md` and ticket 14.
 - Next: web 08, 10, 11, then 09. Dates from the PM.
+
+## 2026-12-23: QRIS removed from the POS and rejected by the API (v1-polish 02)
+
+- **Decision (22 Dec): the API changes too, and the QRIS row leaves the daily closing.** This replaces the first version of the ticket, which left the API alone and hid the row only when it was 0.
+- Reason: QRIS is out of v1 (2 Dec). With the button gone but the API still accepting `QRIS`, a client could still record such a sale. Production has no transactions yet, so no QRIS history is hidden.
+- `POST /api/transactions` accepts only `CASH` and `DEBT`; `QRIS` and `TRANSFER` get 400 "Metode pembayaran tidak valid". The POS offers only Tunai and Hutang.
+- The Prisma enum, the migrations and `reports.service.ts` are unchanged. An old QRIS sale would still count in the revenue on the closing page, but has no row in the payment breakdown.
+- Done in code only; the API release follows.

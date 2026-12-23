@@ -17,8 +17,8 @@ export const createTransactionSchema = z.object({
     .max(MAX_TRANSACTION_ITEMS, {
       message: `Satu transaksi maksimal ${MAX_TRANSACTION_ITEMS} produk`,
     }),
-  // TRANSFER dibuang: sudah tidak dipakai. Enum database tetap menyimpannya untuk data lama.
-  paymentMethod: z.enum(['CASH', 'QRIS', 'DEBT'], { message: 'Metode pembayaran tidak valid' }),
+  // QRIS dan TRANSFER ditolak: tidak dipakai di v1. Enum database tetap menyimpannya untuk data lama.
+  paymentMethod: z.enum(['CASH', 'DEBT'], { message: 'Metode pembayaran tidak valid' }),
   paidAmount: z.number().min(0, { message: 'Jumlah bayar tidak boleh negatif' }),
   customerName: z.string().optional(),
   notes: z.string().optional(),
