@@ -7,7 +7,7 @@ import { format } from 'date-fns'
 import { id } from 'date-fns/locale'
 import {
   ShoppingCart, DollarSign, TrendingUp, Package,
-  Banknote, Smartphone, CreditCard, Loader2,
+  Banknote, CreditCard, Loader2,
   CheckCircle2, XCircle, Clock, Calendar
 } from 'lucide-react'
 
@@ -102,7 +102,6 @@ export default function ClosingPage() {
 
   const paymentRows = [
     { key: 'CASH', label: 'Tunai', icon: Banknote, color: '#22c55e' },
-    { key: 'QRIS', label: 'QRIS', icon: Smartphone, color: '#8b5cf6' },
     { key: 'DEBT', label: 'Hutang', icon: CreditCard, color: '#f59e0b' },
   ]
 
