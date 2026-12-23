@@ -11,7 +11,8 @@ apps/
     src/plugins/       prisma, jwt (authenticate / adminOnly), cors
     src/modules/<name> one folder per domain area (see "API modules")
     src/shared/        response envelope, error handler, logger, pagination,
-                       expiry layers, debt ledger, line totals, trust proxy, body limit (+ *.test.ts)
+                       expiry layers, debt ledger, line totals, barcode lock,
+                       trust proxy, body limit (+ *.test.ts)
     Dockerfile         API image (built in GitHub Actions, pushed to GHCR)
   web/                 Next.js 16 / React 19 dashboard, static export (no server code)
     src/app/<screen>/  one folder per screen, each layout.tsx wraps AppShell
@@ -52,7 +53,7 @@ Response envelope (`shared/response.ts`):
 |---|---|
 | Success | `{ success: true, data, message? }` |
 | Paginated | `{ success: true, data, meta }` |
-| Error | `{ success: false, error: CODE, message }` |
+| Error | `{ success: false, error: CODE, message }` (`PRICE_CHANGED` adds `changes`) |
 
 Services throw a module error class (`StockError`, `PurchaseError`, ...), which the route maps to a 400 with a specific code. Anything else goes to `shared/error-handler.ts`. The web shows the backend `message` first, then falls back to its own error-code map in `lib/api.ts`, so every new error code needs a good Indonesian `message`.
 
@@ -63,7 +64,7 @@ Services throw a module error class (`StockError`, `PurchaseError`, ...), which 
 | `auth` | `/api/auth` | login, current user (`/me`), change password |
 | `users` | `/api/users` | user management (admin) |
 | `catalog` | `/api/catalog` | categories and units |
-| `products` | `/api/products` | products, low stock, near expiry, dead stock, price history |
+| `products` | `/api/products` | products, packages, low stock, near expiry, dead stock, price history |
 | `stock` (`purchases.*`) | `/api/purchases` | purchases and opening stock |
 | `stock` (`stock.*`) | `/api/stock` | stock adjustments, cost corrections |
 | `transactions` | `/api/transactions` | POS checkout and cancellation |
@@ -78,6 +79,8 @@ Check `apps/api/src/index.ts` for the exact prefixes.
 **Roles and cost visibility.** There are two roles, `ADMIN` and `CASHIER`. The role always comes from the database, never from the token. Cashiers never see cost data (buy price, unit cost, per-product profit): services take the caller's role and null out cost fields, and purchases, stock movements, top products, dead stock, price history and purchase history are `adminOnly`. The web hides admin screens, but enforcement is server-side.
 
 **Stock.** Stock changes only through purchases, opening stock, sales and adjustments. Each change runs inside `prisma.$transaction`, updates stock atomically in SQL (never read-modify-write in JS) and writes a `StockMovement` row with `stockBefore`, `stockAfter` and, for restocks and adjustments, `unitCost`. Stock can never go negative (database constraint).
+
+**Packages.** A package (`product_packages`, ADR 0009) sits on top of the base unit and has no stock of its own. Sale and purchase lines store a package snapshot, while `quantity` and stock movements always count base units. Sale prices come from the database; a client price that differs is rejected with 409 `PRICE_CHANGED`. Barcodes are unique across products and packages: every save that sets one takes the lock in `shared/barcode.ts` first.
 
 **Cost.** Product cost is a moving weighted average computed in one SQL `UPDATE` (ADR 0001). Each sale item stores its own cost, so a cost correction only affects the future.
 
