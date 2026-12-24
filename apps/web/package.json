@@ -11,7 +11,7 @@
   "dependencies": {
     "@waregos/types": "*",
     "@waregos/utils": "*",
-    "axios": "^1.18.1",
+    "axios": "^1.22.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
