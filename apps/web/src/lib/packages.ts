@@ -29,8 +29,12 @@ export const packageLabel = (name: string, qtyPerPackage: number): string =>
   `${name} isi ${qtyPerPackage}`
 
 // `cost` adalah modal per satuan dasar; null kalau belum ada atau disembunyikan dari kasir.
-export const isBelowCost = (sellPrice: number, cost: number | null, quantity: number): boolean =>
-  cost !== null && toSen(sellPrice) <= toSen(cost) * quantity
+// Harga yang sama dengan modal ikut dihitung, karena tidak ada untungnya.
+export const isBelowCost = (
+  sellPrice: number,
+  cost: number | null,
+  qtyPerPackage: number
+): boolean => cost !== null && toSen(sellPrice) <= toSen(cost) * qtyPerPackage
 
 // Barcode kosong dan harga kemasan yang tidak dijual dikirim null: undefined hilang dari JSON,
 // dan API akan membiarkan nilai lamanya.

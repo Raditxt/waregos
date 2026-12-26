@@ -1,6 +1,6 @@
 # 10 — Web: POS per kemasan + harga berubah
 
-Status: ready-for-agent
+Status: resolved
 Type: feature
 Blocked by: 07, 08
 Estimasi: 3 jam
@@ -19,10 +19,36 @@ ADR: 0009 (keputusan 5, 7)
 
 ## Acceptance
 
-- [ ] Di lokal (kasir): jual 1 Box + 2 pcs, total benar, stok −7.
-- [ ] Admin mengubah harga box saat keranjang kasir terbuka → bayar → baris box ditandai, harga baru tampil,
+- [x] Di lokal (kasir): jual 1 Box + 2 pcs, total benar, stok −7.
+- [x] Admin mengubah harga box saat keranjang kasir terbuka → bayar → baris box ditandai, harga baru tampil,
       keranjang utuh; bayar lagi → berhasil dengan harga baru.
-- [ ] Produk tanpa kemasan berjalan seperti sebelumnya.
-- [ ] `cd apps/web; npx tsc --noEmit` lulus.
+- [x] Produk tanpa kemasan berjalan seperti sebelumnya.
+- [x] `cd apps/web; npx tsc --noEmit` lulus.
 
 ## Comments
+
+### 2026-12-26 — selesai
+
+Diuji di browser lokal (`localhost:3000`, database `[::1]:5432`), sebagai kasir `ibu` kecuali disebut lain. Logika keranjang
+ada di `lib/cart.ts` (fungsi murni), dengan tes `lib/cart.test.ts`.
+
+- 1 Box isi 5 + 2 pcs: dua baris, total Rp16.000. Admin mengubah harga box 11.000 → 11.500 saat keranjang terbuka → bayar → 409,
+  baris box ditandai "Harga berubah, sebelumnya Rp 11.000", total Rp16.500, keranjang utuh, hanya satu request terkirim. Bayar
+  lagi → 201 dengan kunci idempotensi baru, stok 20 → 13 (−7), kembalian benar.
+- Harga pcs berubah (`packageId` null): hanya baris pcs yang ditandai. Uang pas yang jadi kurang membuat tombol bayar nonaktif.
+- Stok 20: tombol + berhenti di 3 Box + 5 pcs, dengan pesan "Stok X tidak mencukupi (stok 20 pcs)".
+- Pencarian: Box muncul, Dus (`canSell = false`) tidak, Karton isi 24 nonaktif "Stok kurang" pada stok 20. Daftar dibatasi
+  tingginya (414 dari 636 px) dan bisa digulir.
+- Struk: "TEST Obat Nyamuk X · Box isi 5 ×1". Hutang 1 pcs + 1 Box: 201, total Rp14.250.
+- Produk tanpa kemasan: satu baris hasil, 3 pcs terjual, berhenti di batas stok 3.
+- Hapus baris box tidak menghapus baris pcs produk yang sama.
+- Admin dengan harga box = modal × isi: ikon dan teks peringatan tampil, tombol bayar nonaktif (perilaku lama untuk pcs). Kasir
+  tidak menerima modal, jadi tidak melihat peringatan apa pun.
+- Batas `MAX_TRANSACTION_ITEMS` dan fingerprint yang tidak bergantung urutan dibuktikan lewat tes, tidak di browser.
+- `npx tsc --noEmit` lulus.
+- Di luar tiket: pencarian POS tidak menemukan barcode **kemasan**, karena `GET /products?search=` hanya mencari di produk.
+- Dari code review, diperbaiki dan diuji di browser: (1) tambah yang ditolak karena stok kini tetap menyimpan stok terbaru, jadi
+  tombol + ikut membatasi; (2) menambah lagi baris yang sama memakai harga terbaru dari pencarian dan menandainya; (3) keranjang
+  terkunci selama pembayaran diproses, karena barang yang ditambah saat itu hilang tanpa tercatat (bug lama).
+- **Perlu keputusan Raditya:** admin tidak bisa membayar kalau harga box ≤ modal × isi, sedangkan kasir bisa, karena kasir tidak
+  menerima modal. Perilaku pcs sejak dulu sama.
