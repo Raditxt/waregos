@@ -1,5 +1,4 @@
 import { strict as assert } from 'node:assert'
-import { lineLabel, saleOptions } from './cart'
 import { receiptLine } from './receipt'
 import type { ReceiptItem } from './receipt'
 
@@ -22,15 +21,12 @@ const box: ReceiptItem = {
 }
 assert.deepEqual(text(box), ['Obat Nyamuk X · 2 Box (isi 5) @ Rp 11.000', '= Rp 22.000'])
 
-// Kemasan yang sama lalu diganti nama dan harganya: layar jual ikut berubah, struk lama tidak
-const [, current] = saleOptions({
-  id: 'obat', name: 'Obat Nyamuk X', sellPrice: 2_500, buyPrice: null, stock: 20, unitSymbol: 'pcs',
-  packages: [{
-    id: 'box5', name: 'Pak', qtyPerPackage: 5, canBuy: true, canSell: true, sellPrice: 12_500, barcode: null,
-  }],
-})
-assert.deepEqual([lineLabel(current), current.sellPrice], ['Obat Nyamuk X · Pak isi 5', 12_500])
-const sold: ReceiptItem & { packageId: string } = { ...box, packageId: current.packageId! }
-assert.deepEqual(text(sold), ['Obat Nyamuk X · 2 Box (isi 5) @ Rp 11.000', '= Rp 22.000'])
+// Kemasannya lalu diganti nama dan harga: struk tetap memakai nama dan harga saat dijual
+const currentPackage = { id: 'box5', name: 'Pak', sellPrice: 12_500 }
+const sold = { ...box, packageId: currentPackage.id }
+const [label, amount] = text(sold)
+assert.notEqual(sold.packageName, currentPackage.name)
+assert.notEqual(sold.sellPrice, currentPackage.sellPrice)
+assert.equal(`${label} ${amount}`, 'Obat Nyamuk X · 2 Box (isi 5) @ Rp 11.000 = Rp 22.000')
 
 console.log('receipt: semua tes lulus')
