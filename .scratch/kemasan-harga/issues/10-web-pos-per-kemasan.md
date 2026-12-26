@@ -50,5 +50,5 @@ ada di `lib/cart.ts` (fungsi murni), dengan tes `lib/cart.test.ts`.
 - Dari code review, diperbaiki dan diuji di browser: (1) tambah yang ditolak karena stok kini tetap menyimpan stok terbaru, jadi
   tombol + ikut membatasi; (2) menambah lagi baris yang sama memakai harga terbaru dari pencarian dan menandainya; (3) keranjang
   terkunci selama pembayaran diproses, karena barang yang ditambah saat itu hilang tanpa tercatat (bug lama).
-- **Perlu keputusan Raditya:** admin tidak bisa membayar kalau harga box ≤ modal × isi, sedangkan kasir bisa, karena kasir tidak
-  menerima modal. Perilaku pcs sejak dulu sama.
+- **Keputusan Raditya (26 Des): tetap diblokir.** Admin tidak bisa membayar kalau harga box ≤ modal × isi, sama seperti pcs.
+  Kasir tetap bisa, karena kasir tidak menerima modal dan API tidak memeriksanya.
