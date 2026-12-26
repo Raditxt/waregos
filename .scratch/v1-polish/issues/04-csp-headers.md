@@ -28,10 +28,24 @@ Report-Only atau pakai override sementara yang tidak di-commit.
 
 ## Acceptance
 
-- [ ] `connect-src` memuat `https://api.waregos.com`, URL Railway hilang.
+- [x] `connect-src` memuat `https://api.waregos.com`, URL Railway hilang.
 - [ ] Daftar halaman yang dicek (admin dan kasir) dan hasil console dicatat di Comments; tidak ada pelanggaran tersisa.
-- [ ] Commit Report-Only dan commit enforce terpisah.
+- [x] Commit Report-Only dan commit enforce terpisah.
 - [ ] Setelah deploy (oleh Raditya): header `Content-Security-Policy` tampil di `https://app.waregos.com` dan POS jalan.
-- [ ] `npm run build` lulus.
+- [x] `npm run build` lulus.
 
 ## Comments
+
+**2026-12-26, uji lokal (branch `feat/csp-enforce`)**
+
+Build statis disajikan dengan header enforce, API dan database sekali pakai di Docker. Origin API di header
+ditukar ke API lokal, dan pelanggaran dicatat lewat `report-uri` (keduanya hanya di server uji, tidak di-commit).
+
+- Admin: login, dashboard, POS (checkout tunai dan hutang), produk, pembelian, closing, hutang, laporan, users, audit, 404.
+- Kasir: login, dashboard, POS, produk, closing, hutang.
+- Hasil: tidak ada pelanggaran dari aplikasi. Request terlarang yang sengaja dikirim terblokir dan tercatat.
+- Tidak diuji: menyimpan pembelian, tombol Tutup Buku, checkout sebagai kasir.
+
+**Masih terbuka:** di produksi, Cloudflare Web Analytics menyuntik `https://static.cloudflareinsights.com/beacon.min.js`,
+yang melanggar `script-src`. Matikan Web Analytics untuk `app.waregos.com` di dashboard Cloudflare (Raditya) sebelum
+merge. Aplikasi tetap jalan kalau skrip itu diblokir, tapi console tidak bersih.
