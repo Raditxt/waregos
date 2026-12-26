@@ -1,34 +1,29 @@
 # @waregos/web
 
-Dashboard web Waregos: Next.js 16, React 19, Tailwind CSS 4, shadcn/ui, Zustand, Recharts.
-Satu-satunya client untuk Admin dan Kasir (ADR 0004), responsif sehingga bisa dibuka dari HP.
+The Waregos web application: Next.js 16, React 19, Tailwind CSS 4, shadcn/ui, Zustand and Recharts. It is the only client for admins and cashiers (ADR 0004), and it is responsive so that it also works on a phone.
 
-Gambaran sistem dan diagram deploy ada di [`docs/architecture.md`](../../docs/architecture.md).
+The system overview and deployment diagram are in [`docs/architecture.md`](../../docs/architecture.md).
 
-## Static export, tanpa kode server
+## Static export, no server code
 
-[`next.config.ts`](next.config.ts) memakai `output: 'export'`. Hasil build berupa HTML/JS/CSS
-statis di `out/` yang di-host di Cloudflare Pages. Akibatnya:
+[`next.config.ts`](next.config.ts) uses `output: 'export'`. The build produces static HTML, JS and CSS in `out/`, hosted on Cloudflare Pages. As a result:
 
-- Tidak ada server component, route handler, atau optimasi `next/image`. Semua dirender di browser.
-- Semua data diambil dari API lewat [`src/lib/api.ts`](src/lib/api.ts) (axios). Token login disimpan
-  di `localStorage` dan respons 401 ditangani di satu tempat.
+- There are no server components, route handlers or `next/image` optimization. Everything renders in the browser.
+- All data comes from the API through [`src/lib/api.ts`](src/lib/api.ts) (axios). The login token is kept in `localStorage`, and 401 responses are handled in one place.
 
-## URL API
+## API URL
 
-URL API dibaca **hanya** di [`src/lib/config.ts`](src/lib/config.ts), dari `NEXT_PUBLIC_API_URL`.
-Defaultnya `http://localhost:3001/api`, jadi untuk dev lokal tidak perlu file env.
+The API URL is read **only** in [`src/lib/config.ts`](src/lib/config.ts), from `NEXT_PUBLIC_API_URL`. It defaults to `http://localhost:3001/api`, so local development needs no env file.
 
-Nilai ini **ditanam saat build**. Mengganti URL API berarti build ulang. Lihat
-[`.env.example`](.env.example).
+The value is **fixed at build time**: changing it requires a new build. See [`.env.example`](.env.example).
 
-## Menjalankan
+## Running
 
-Dari root repo:
+From the repository root:
 
 ```sh
-npm run dev                          # web di http://localhost:3000, API ikut jalan
-npm run build                        # static export ke apps/web/out
+npm run dev                          # web on http://localhost:3000, together with the API
+npm run build                        # static export to apps/web/out
 cd apps/web; npx tsc --noEmit; cd ../..
 npx tsx apps/web/src/lib/config.test.ts   # "config: semua tes lulus"
 npx tsx apps/web/src/lib/packages.test.ts # "packages: semua tes lulus"
@@ -36,28 +31,29 @@ npx tsx apps/web/src/lib/cart.test.ts     # "cart: semua tes lulus"
 npx tsx apps/web/src/lib/receipt.test.ts  # "receipt: semua tes lulus"
 ```
 
-## Layar
+## Screens
 
-Satu folder per layar di `src/app/`. Setiap `layout.tsx` membungkus `AppShell`.
+Each screen has its own folder in `src/app/`. After login, every `layout.tsx` wraps `AppShell`.
 
-| Layar | Folder | Peran |
+| Screen | Folder | Role |
 |---|---|---|
-| Login | `login/` | semua |
-| Dashboard | `dashboard/` | Admin, Kasir |
-| Kasir / POS | `pos/` | Admin, Kasir |
-| Produk | `products/` | Admin, Kasir |
-| Closing | `closing/` | Admin, Kasir |
-| Hutang | `debts/` | Admin, Kasir |
-| Pembelian | `purchases/` | Admin |
-| Laporan | `reports/` | Admin |
+| Login | `login/` | everyone |
+| Dashboard | `dashboard/` | Admin, Cashier |
+| Kasir / POS | `pos/` | Admin, Cashier |
+| Produk (products) | `products/` | Admin, Cashier |
+| Closing | `closing/` | Admin, Cashier |
+| Hutang (customer debt) | `debts/` | Admin, Cashier |
+| Pembelian (purchases) | `purchases/` | Admin |
+| Laporan (reports) | `reports/` | Admin |
 | Users | `users/` | Admin |
 | Audit Log | `audit/` | Admin |
 
-Menyembunyikan layar Admin di web hanya untuk kenyamanan. Pembatasan sebenarnya ada di API.
+Hiding admin screens in the web is only a convenience. The API enforces the actual restrictions.
 
-## Konvensi
+How each screen is used is described in the [User Guide](../../USER_GUIDE.md). Update it when a label or flow changes.
 
-- Semua teks antarmuka dalam Bahasa Indonesia.
-- Pesan error ditampilkan dari `message` API dulu, lalu dari peta kode error di `lib/api.ts`.
-- Komponen UI dari shadcn/ui di `src/components/ui/`, layout (AppShell, Sidebar) di
-  `src/components/layout/`.
+## Conventions
+
+- All interface text is in Indonesian.
+- Error messages come from the API `message` first, then from the error-code map in `lib/api.ts`.
+- shadcn/ui components live in `src/components/ui/`, and the layout (AppShell, Sidebar) in `src/components/layout/`.

@@ -6,7 +6,7 @@ Guidance for Claude Code when working in this repository.
 
 Waregos is a POS and inventory system for one grocery store (Toko Rabay Orange): sales, restock, stock and cost corrections, customer debt (hutang), daily cash closing, reports, and alerts for low stock, near-expiry and dead stock. There are two roles, `ADMIN` and `CASHIER`.
 
-Code comments, commit context and every user-facing message (API `message` fields, UI text) are in **Bahasa Indonesia**. Keep new strings in Indonesian.
+Code comments, commit context and every user-facing message (API `message` fields, UI text) are in **Bahasa Indonesia**. Keep new strings in Indonesian. Documentation (`*.md`, except tickets in `.scratch/`) is in English.
 
 ## Hard rules
 
@@ -25,8 +25,9 @@ Production is touched only by Raditya, by hand. These rules override any task in
 ## Current state (read before planning)
 
 - Before planning or touching production, read `docs/roadmap.md` "Production rules (after cutover, 2026-12-15)" and "Next action".
-- History and reasons: `docs/history.md`. Final decisions: `docs/adr/`. Tickets: `.scratch/<feature>/`.
+- History and reasons: `docs/history.md`. Final decisions: `docs/adr/`. Open tickets: `.scratch/<feature>/`; closed ones may be deleted (`docs/agents/issue-tracker.md`).
 - Update `docs/roadmap.md` when a stage or ticket is finished.
+- `USER_GUIDE.md` and `EMERGENCY_GUIDE.md` describe the screens for the shop. Update them when a label or flow they mention changes.
 
 ## Environment
 

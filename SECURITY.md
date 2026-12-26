@@ -1,33 +1,22 @@
-# Kebijakan keamanan
+# Security Policy
 
-Waregos adalah sistem kasir dan stok untuk satu toko, dan berisi data keuangan toko. Laporan
-celah keamanan sangat dihargai.
+Waregos is a point-of-sale and inventory system that holds a shop's financial data. Vulnerability reports are greatly appreciated.
 
-## Cara melapor
+## Reporting a vulnerability
 
-**Jangan laporkan celah keamanan lewat issue publik, pull request, atau diskusi.**
+**Do not report vulnerabilities through public issues, pull requests or discussions.**
 
-Gunakan fitur **private vulnerability reporting** GitHub:
+Use GitHub's **private vulnerability reporting** instead:
 
-1. Buka tab **Security** di repo ini.
-2. Klik **Report a vulnerability**.
-3. Jelaskan celahnya, langkah untuk mereproduksi, dan dampaknya.
+1. Open the **Security** tab of this repository.
+2. Select **Report a vulnerability**.
+3. Describe the problem, the steps to reproduce it and its impact.
 
-Laporan ini hanya bisa dilihat oleh pemilik repo. Repo ini dikelola satu orang, jadi respons
-bisa memakan waktu beberapa hari.
+Only the repository owner can see the report. The project is maintained by one person, so a response may take several days.
 
-## Cakupan
+## Scope
 
-- Kode di repo ini: API (`apps/api`), web (`apps/web`), schema database (`packages/database`),
-  dan konfigurasi deploy (`deploy/`).
-- Contoh yang relevan: kasir bisa melihat data biaya, melewati pemeriksaan peran, mengubah stok
-  atau data pembelian di luar alur yang diizinkan, atau membocorkan rahasia.
+- The code in this repository: the API (`apps/api`), the web (`apps/web`), the database schema (`packages/database`) and the deployment configuration (`deploy/`).
+- Relevant examples: a cashier can see cost data, a role check can be bypassed, stock or purchase records can be changed outside the permitted flows, or a secret is exposed.
 
-Tolong **jangan** menguji langsung ke sistem produksi toko. Jalankan secara lokal dengan data
-contoh (lihat [`README.md`](README.md)).
-
-## Reporting in English
-
-Please do not open a public issue for security problems. Use GitHub's private vulnerability
-reporting instead: **Security** tab → **Report a vulnerability**. Do not test against the
-production system; run the project locally with sample data.
+**Do not test against the shop's production system.** Run the project locally with sample data, as described in the [`README`](README.md#running-locally).

@@ -1,77 +1,70 @@
 # @waregos/api
 
-REST API Waregos: Fastify 5, Prisma, JWT, Zod. Di-bundle dengan tsup ke `dist/index.js`.
+The Waregos REST API: Fastify 5, Prisma, JWT and Zod, bundled with tsup into `dist/index.js`.
 
-Alur request lengkap, format respons, dan aturan domain (peran, stok, biaya, hutang) ada di
-[`docs/architecture.md`](../../docs/architecture.md). README ini hanya ringkasan untuk mulai.
+The full request flow, response format and domain rules (roles, stock, cost, debt) are in [`docs/architecture.md`](../../docs/architecture.md). This README is a short starting point.
 
-## Menjalankan
+## Running
 
-Dari root repo (lihat juga [`README.md`](../../README.md) untuk setup database):
+From the repository root (see the main [`README.md`](../../README.md) for database setup):
 
 ```sh
-cp apps/api/.env.example apps/api/.env   # isi DATABASE_URL, JWT_SECRET, CORS_ORIGINS
-npm run dev                              # API di http://localhost:3001 (tsx watch), web ikut jalan
+cp apps/api/.env.example apps/api/.env   # fill in DATABASE_URL, JWT_SECRET, CORS_ORIGINS
+npm run dev                              # API on http://localhost:3001 (tsx watch), together with the web
 ```
 
-API berhenti saat start kalau `JWT_SECRET` atau `DATABASE_URL` kosong. `CORS_ORIGINS` wajib
-diisi agar browser bisa memanggil API (dev: `http://localhost:3000`). Arti tiap variabel ada di
-komentar [`.env.example`](.env.example).
+The API exits at startup if `JWT_SECRET` or `DATABASE_URL` is empty. `CORS_ORIGINS` must be set for browsers to call the API (in development: `http://localhost:3000`). Each variable is explained in [`.env.example`](.env.example).
 
-| Perintah (`-w @waregos/api`) | Fungsi |
+| Command (`-w @waregos/api`) | Purpose |
 |---|---|
 | `npm run dev` | `tsx watch src/index.ts` |
-| `npm run build` | bundle dengan tsup ke `dist/` |
-| `npm run start` | jalankan `dist/index.js` |
+| `npm run build` | Bundle with tsup into `dist/` |
+| `npm run start` | Run `dist/index.js` |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |
 
-## Struktur
+## Structure
 
 ```
 src/
-  index.ts          validasi env, plugin, pemasangan modul, GET /health
+  index.ts          env validation, plugins, module mounting, GET /health
   plugins/          prisma, jwt (authenticate / adminOnly), cors
-  modules/<nama>/   satu folder per area domain
+  modules/<name>/   one folder per domain area
   shared/           response envelope, error handler, logger, pagination,
                     expiry layers, debt ledger, line totals, trust proxy, body limit (+ *.test.ts)
-Dockerfile          image produksi (dibangun di GitHub Actions)
+Dockerfile          production image (built in GitHub Actions)
 ```
 
-Setiap modul mengikuti pola yang sama:
+Every module follows the same pattern:
 
-- **`*.route.ts`**: auth (`preHandler: [app.authenticate]` atau `[app.adminOnly]`), validasi
-  Zod `safeParse`, lalu log audit.
-- **`*.service.ts`**: logika bisnis, class yang menerima `PrismaClient`. Melempar error class
-  milik modulnya.
-- **`*.schema.ts`**: skema Zod.
+- **`*.route.ts`**: authentication (`preHandler: [app.authenticate]` or `[app.adminOnly]`), Zod `safeParse` validation, then the audit log.
+- **`*.service.ts`**: business logic in a class that takes a `PrismaClient` and throws the module's own error class.
+- **`*.schema.ts`**: Zod schemas.
 
-| Modul | Prefix |
+| Module | Prefix |
 |---|---|
 | `auth` | `/api/auth` |
 | `users` | `/api/users` |
 | `catalog` | `/api/catalog` |
 | `products` | `/api/products` |
-| `stock` (pembelian) | `/api/purchases` |
-| `stock` (koreksi) | `/api/stock` |
+| `stock` (purchases) | `/api/purchases` |
+| `stock` (corrections) | `/api/stock` |
 | `transactions` | `/api/transactions` |
 | `debt` | `/api/debts` |
 | `reports` | `/api/reports` |
 | `audit` | `/api/audit` |
 
-## Aturan yang wajib diikuti saat mengubah kode
+## Rules for code changes
 
-- Peran pengguna selalu dibaca dari database, bukan dari token.
-- Kasir tidak boleh melihat data biaya. Endpoint biaya tetap `adminOnly`, dan service
-  mengosongkan field biaya untuk kasir.
-- Perubahan stok: di dalam `prisma.$transaction`, `UPDATE` atomik di SQL, satu baris
-  `StockMovement`, lalu `ActivityService.log`.
-- Data pembelian tidak pernah diubah atau dihapus.
-- Kode error baru butuh `message` dalam Bahasa Indonesia, karena web menampilkannya ke pengguna.
+- The user's role is always read from the database, never from the token.
+- Cashiers must not see cost data. Cost endpoints stay `adminOnly`, and services clear cost fields for cashiers.
+- Stock changes happen inside `prisma.$transaction`, with an atomic SQL `UPDATE` and one `StockMovement` row, followed by `ActivityService.log`.
+- Purchase records are never changed or deleted.
+- Every new error code needs an Indonesian `message`, because the web shows it to users.
 
-## Tes
+## Tests
 
-Belum ada test runner. Tiap `*.test.ts` adalah skrip `node:assert`:
+There is no test runner yet. Each `*.test.ts` file is a `node:assert` script:
 
 ```sh
 npm run typecheck -w @waregos/api
