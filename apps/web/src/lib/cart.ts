@@ -48,8 +48,9 @@ export const lineLabel = (line: CartLine): string =>
     ? line.name
     : `${line.name} · ${packageLabel(line.packageName, line.qtyPerPackage)}`
 
-// Pilihan jual sebuah produk: satuan dasar, lalu tiap kemasan yang bisa dijual
-export function saleOptions(product: SaleProduct): CartLine[] {
+// Pilihan jual sebuah produk: satuan dasar, lalu tiap kemasan yang bisa dijual.
+// Kalau barcode sebuah kemasan yang dipindai, hanya kemasan itu, selama bisa dijual.
+export function saleOptions(product: SaleProduct, scannedPackageId?: string): CartLine[] {
   const base: CartLine = {
     productId: product.id,
     packageId: null,
@@ -73,7 +74,8 @@ export function saleOptions(product: SaleProduct): CartLine[] {
         }]
       : []
   )
-  return [base, ...packages]
+  const scanned = packages.filter((o) => o.packageId === scannedPackageId)
+  return scanned.length > 0 ? scanned : [base, ...packages]
 }
 
 const exceedsStock = (cart: CartLine[], productId: string, stock: number): boolean =>

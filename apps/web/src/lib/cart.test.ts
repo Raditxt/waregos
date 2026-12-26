@@ -29,6 +29,11 @@ assert.equal(lineLabel(pcs), 'Obat Nyamuk X')
 assert.equal(lineLabel(box5), 'Obat Nyamuk X · Box isi 5')
 assert.deepEqual([pcs.sellPrice, box5.sellPrice], [2_500, 11_000])
 
+// Barcode kemasan dipindai: hanya kemasan itu, supaya kasir tidak salah pilih pcs.
+assert.deepEqual(saleOptions(obat, 'box5'), [box5])
+// Dus tidak dijual: tampilkan satuan lain yang bisa dijual.
+assert.deepEqual(saleOptions(obat, 'dus40'), [pcs, box5])
+
 // "1 Box + 2 pcs" = dua baris yang tidak saling mengubah.
 const mixed = add(add(add([], box5), pcs), pcs)
 assert.deepEqual(quantities(mixed), [['box5', 1], [null, 2]])

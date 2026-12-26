@@ -46,7 +46,10 @@ ada di `lib/cart.ts` (fungsi murni), dengan tes `lib/cart.test.ts`.
   tidak menerima modal, jadi tidak melihat peringatan apa pun.
 - Batas `MAX_TRANSACTION_ITEMS` dan fingerprint yang tidak bergantung urutan dibuktikan lewat tes, tidak di browser.
 - `npx tsc --noEmit` lulus.
-- Di luar tiket: pencarian POS tidak menemukan barcode **kemasan**, karena `GET /products?search=` hanya mencari di produk.
+- Barcode **kemasan** (tambahan atas permintaan Raditya, 26 Des): `GET /products?search=` hanya mencari di produk, jadi kalau hasilnya
+  kosong POS mencoba `GET /products/barcode/:barcode`. Diuji sebagai kasir: barcode Box → hanya baris Box, langsung bisa ditambah;
+  barcode Dus yang tidak dijual → baris pcs dan Box; barcode pcs dan nama → seperti sebelumnya; barcode tidak dikenal → kosong.
+  Barcode harus persis.
 - Dari code review, diperbaiki dan diuji di browser: (1) tambah yang ditolak karena stok kini tetap menyimpan stok terbaru, jadi
   tombol + ikut membatasi; (2) menambah lagi baris yang sama memakai harga terbaru dari pencarian dan menandainya; (3) keranjang
   terkunci selama pembayaran diproses, karena barang yang ditambah saat itu hilang tanpa tercatat (bug lama).

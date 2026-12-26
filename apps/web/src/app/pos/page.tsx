@@ -22,6 +22,8 @@ import {
 
 interface Product extends SaleProduct {
   categoryName: string | null
+  // Diisi kalau produk ditemukan lewat barcode kemasannya
+  scannedPackageId?: string
 }
 
 interface Receipt {
@@ -53,6 +55,17 @@ const priceChangesFrom = (err: unknown): PriceChange[] | null => {
   return data?.error === 'PRICE_CHANGED' && Array.isArray(data.changes) ? data.changes : null
 }
 
+// GET /products?search= tidak mencari barcode kemasan, jadi barcode persis dicoba terpisah
+const findByBarcode = async (barcode: string): Promise<Product[]> => {
+  try {
+    const res = await api.get(`/products/barcode/${encodeURIComponent(barcode)}`)
+    const { product, package: pkg } = res.data.data
+    return [{ ...product, scannedPackageId: pkg?.id }]
+  } catch {
+    return []
+  }
+}
+
 export default function PosPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<Product[]>([])
@@ -69,6 +82,9 @@ export default function PosPage() {
   const searchTimer = useRef<NodeJS.Timeout | null>(null)
   const customerTimer = useRef<NodeJS.Timeout | null>(null)
 
+  // Hanya jawaban untuk pencarian terakhir yang ditampilkan
+  const searchSeq = useRef(0)
+
   const checkoutKeyRef = useRef<{ key: string; fingerprint: string } | null>(null)
 
   const totalAmount = cartTotal(cart)
@@ -78,7 +94,7 @@ export default function PosPage() {
   const hasPriceChange = cart.some(i => i.previousPrice !== undefined)
 
   const searchOptions = searchResults.flatMap(p =>
-    saleOptions(p).map(option => ({
+    saleOptions(p, p.scannedPackageId).map(option => ({
       option,
       categoryName: p.categoryName,
       outOfStock: p.stock < option.qtyPerPackage,
@@ -86,18 +102,22 @@ export default function PosPage() {
   )
 
   const searchProducts = useCallback(async (q: string) => {
+    const seq = ++searchSeq.current
     if (!q.trim()) {
       setSearchResults([])
+      setSearching(false)
       return
     }
     setSearching(true)
     try {
       const res = await api.get('/products', { params: { search: q, limit: 8 } })
-      setSearchResults(res.data.data ?? [])
+      let found: Product[] = res.data.data ?? []
+      if (found.length === 0) found = await findByBarcode(q.trim())
+      if (seq === searchSeq.current) setSearchResults(found)
     } catch {
-      setSearchResults([])
+      if (seq === searchSeq.current) setSearchResults([])
     } finally {
-      setSearching(false)
+      if (seq === searchSeq.current) setSearching(false)
     }
   }, [])
 
