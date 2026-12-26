@@ -17,7 +17,7 @@ apps/
   web/                 Next.js 16 / React 19 dashboard, static export (no server code)
     src/app/<screen>/  one folder per screen, each layout.tsx wraps AppShell
     src/components/    layout (AppShell, Sidebar), ui (shadcn/ui)
-    src/lib/           api (axios), config (API URL), store (zustand auth), cart (keranjang POS), packages (kemasan), receipt (baris struk), format, utils
+    src/lib/           api (axios), config (API URL), store (zustand auth), cart (POS cart), packages (product packages), receipt (receipt lines), format, utils
 packages/
   database/            Prisma schema, migrations, seed
   types/               DTOs / JwtPayload shared by api and web
@@ -25,8 +25,10 @@ packages/
 deploy/                production stack for the VPS: compose.yaml, backup image, systemd, SQL roles
 docker-compose.rehearsal.yml   clean-room rehearsal: empty Postgres, migrate, seed, API on :3002
 scripts/               helper scripts run by hand (e.g. pulling the latest backup)
-docs/                  roadmap, history, ADRs, this file
-.scratch/<feature>/    specs and tickets (see docs/agents/issue-tracker.md)
+USER_GUIDE.md          daily use, for cashiers and admins
+EMERGENCY_GUIDE.md     what the shop does during an outage (printed)
+docs/                  roadmap, history, ADRs, restore drill runbook, this file
+.scratch/<feature>/    open tickets (see docs/agents/issue-tracker.md)
 ```
 
 The workspace packages ship raw TypeScript (`main: ./src/index.ts`) and are never built on their own. tsup bundles `@waregos/*` into `apps/api/dist/index.js`, and Next compiles them for the web.

@@ -14,7 +14,7 @@ Not to be confused with the Biznet VPS: that term simply ends on 2026-12-09 and 
 1. Disable `db-backup.yml` (Supabase); keep the last artifact until it expires.
 2. Remove `pull-latest-backup.ps1`'s GitHub-artifact path if ticket 06 kept it.
 3. Stop the Railway project; delete the Supabase project.
-4. Remove `railway.json` and Railway/Supabase mentions that are no longer true (`CLAUDE.md`, README).
+4. Remove Railway/Supabase mentions that are no longer true (`CLAUDE.md`, README).
 
 ## Acceptance
 
@@ -23,3 +23,5 @@ Not to be confused with the Biznet VPS: that term simply ends on 2026-12-09 and 
 
 ## Comments
 - 2026-12-02: dijadwalkan Januari 2027.
+- 2026-12-26: `railway.json` sudah dihapus lebih awal (tidak dipakai sejak Railway berhenti). `db-backup.yml` dan jalur GitHub di
+  `pull-latest-backup.ps1` tetap ada sampai langkah 1 dan 2.

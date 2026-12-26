@@ -1,73 +1,63 @@
 # Restore drill
 
-Membuktikan bahwa backup di R2 bisa dipulihkan menjadi database yang dipakai API (ADR 0007).
-Dijalankan Raditya di **laptop** (Windows PowerShell 5.1, Docker Desktop). Tidak menyentuh VPS
-kecuali satu query hitung baris pembanding (langkah 5). Waktu: sekitar 20 menit.
+Proves that a backup in R2 can be restored into a database the API can use (ADR 0007). Raditya runs it on a **laptop** (Windows PowerShell 5.1, Docker Desktop). It does not touch the VPS, except for one query that counts rows for comparison (step 5). It takes about 20 minutes.
 
-## Kapan
+## When
 
-- **Sekali sebelum cutover.** Ini gerbang cutover: belum lolos = belum cutover.
-- **Tiap bulan** setelah itu.
-- **Setelah setiap naik versi major Postgres** (mis. 17 ke 18), di versi yang baru.
-- Boleh juga kapan saja setelah mengubah `deploy/backup/` atau `deploy/sql/`.
+- **Every month.**
+- **After every Postgres major upgrade** (for example 17 to 18), on the new version.
+- At any time after changing `deploy/backup/` or `deploy/sql/`.
 
-## Yang disiapkan
+It was also the gate for the cutover on 15 December 2026.
 
-| Apa | Dari mana |
+## What you need
+
+| Item | Source |
 |---|---|
-| Docker Desktop jalan | — |
+| Docker Desktop, running | — |
 | `age` (`winget install FiloSottile.age`) | — |
-| Kunci privat `age` | Salinan di **disk lokal** laptop (mis. `D:`). Jangan dari drive Google Drive (`G:`): Docker Desktop tidak andal me-mount file dari sana. Kalau kunci hanya ada di cloud, salin dulu ke disk lokal. Drill ini sekalian membuktikan kunci masih bisa dijangkau |
-| Token R2 **laptop** (Object Read only, bucket produksi): endpoint, nama bucket, access key ID, secret | Pengelola password. Untuk uji script: token bucket **uji** |
-| `API_IMAGE_TAG` yang sedang jalan di VPS | `.env` di VPS (SHA penuh) |
-| Username + password satu akun admin produksi | Raditya |
+| The private `age` key | A copy on a **local disk** of the laptop (for example `D:`). Do not use the Google Drive drive (`G:`): Docker Desktop cannot reliably mount files from it. If the key exists only in the cloud, copy it to a local disk first. The drill also proves that the key can still be reached |
+| The **laptop** R2 token (Object Read only, production bucket): endpoint, bucket name, access key ID, secret | Password manager. To test the script: the token for the **test** bucket |
+| The `API_IMAGE_TAG` currently running on the VPS | `.env` on the VPS (full SHA) |
+| Username and password of one production admin account | Raditya |
 
-Image yang dipakai: `ghcr.io/raditxt/waregos-api:<API_IMAGE_TAG>` dan
-`ghcr.io/raditxt/waregos-backup:<API_IMAGE_TAG>` (public, tanpa login).
+Images used: `ghcr.io/raditxt/waregos-api:<API_IMAGE_TAG>` and `ghcr.io/raditxt/waregos-backup:<API_IMAGE_TAG>` (public, no login).
 
-**Plaintext dump tidak pernah ditulis ke disk laptop.** Dekripsi dan `pg_restore` jalan di
-container `backup` yang menulis hanya ke tmpfs, sama seperti di VPS.
+**The plaintext dump is never written to the laptop's disk.** Decryption and `pg_restore` run in the `backup` container, which writes only to tmpfs, as on the VPS.
 
-## 0. Sesi PowerShell baru
+## 0. New PowerShell session
 
-Semua nilai di bawah hanya hidup di sesi ini dan hilang saat jendela ditutup. **Tidak ada
-file `.env`.** Password database dibuat acak dan dibuang setelah drill; bukan password produksi.
+All values below exist only in this session and disappear when the window is closed. **There is no `.env` file.** The database passwords are random and discarded after the drill; they are not the production passwords.
 
-Turunkan dulu stack lokal lain yang memakai `deploy/compose.yaml` dengan
-`docker compose -p waregos down` (data di volume tetap aman; di laptop tidak ada alias `dc`).
-Network `10.89.10.0/24` hanya bisa dipakai satu project sekaligus, dan `stop` tidak cukup
-karena network-nya tetap ada; gejalanya `Pool overlaps with other one on this address space`
-di langkah 2.
+First take down any other local stack that uses `deploy/compose.yaml` with `docker compose -p waregos down` (data in the volume is kept; the laptop has no `dc` alias). Only one project at a time can use the network `10.89.10.0/24`, and `stop` is not enough because the network remains. The symptom is `Pool overlaps with other one on this address space` in step 2.
 
-Branch yang di-switch harus berisi kode drill (`compose.yaml`, `bootstrap-roles.sql` dan
-`scripts/` yang dipakai di bawah). Biasanya `main`; selama kode drill belum di-merge ke `main`,
-pakai branch tempat kode itu berada.
+The branch you switch to must contain the drill code (`compose.yaml`, `bootstrap-roles.sql` and the `scripts/` used below). This is normally `main`.
 
 ```powershell
 cd D:\Kuroya\Project\waregos
-git switch main; git pull --ff-only   # atau branch yang berisi kode drill, lihat di atas
+git switch main; git pull --ff-only   # or the branch that contains the drill code, see above
 
 $env:API_IMAGE_TAG = '<sha-penuh-dari-.env-VPS>'
-$env:POSTGRES_TAG  = (Get-Content deploy/postgres-tag)   # harus sama dengan POSTGRES_TAG di .env VPS
+$env:POSTGRES_TAG  = (Get-Content deploy/postgres-tag)   # must match POSTGRES_TAG in .env on the VPS
 $env:POSTGRES_SUPERUSER_PASSWORD = [guid]::NewGuid().ToString('N')
 $env:WAREGOS_OWNER_PASSWORD      = [guid]::NewGuid().ToString('N')
 $env:WAREGOS_APP_PASSWORD        = [guid]::NewGuid().ToString('N')
 $env:JWT_SECRET    = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
 $env:CORS_ORIGINS  = 'http://localhost:3000'
-$env:CLOUDFLARED_TAG = 'tidak-dipakai'   # wajib terisi untuk compose; cloudflared tidak dinyalakan
+$env:CLOUDFLARED_TAG = 'tidak-dipakai'   # compose requires a value; cloudflared is not started
 
 $drillDir = 'D:\Waregos-Backup\drill'
 New-Item -ItemType Directory -Force $drillDir | Out-Null
 function drill { docker compose -p waregos-drill -f deploy/compose.yaml --env-file deploy/.env.example @args }
-# Rahasia diketik tanpa tampil di layar; nilainya tetap hanya hidup di sesi ini.
+# Secrets are typed without being shown; their values still exist only in this session.
 function Read-Secret($prompt) { [Net.NetworkCredential]::new('', (Read-Host $prompt -AsSecureString)).Password }
 ```
 
-`--env-file deploy/.env.example` sengaja: semua variabel yang dipakai sudah diisi di sesi, dan
-nilai di sesi selalu menang atas isi file. Tanpa `--env-file`, compose diam-diam membaca
-`deploy/.env` kalau ada.
+Replace `<sha-penuh-dari-.env-VPS>` with the full SHA from `.env` on the VPS.
 
-## 1. Tarik backup terbaru dari R2
+`--env-file deploy/.env.example` is deliberate: every variable in use is already set in the session, and session values always take precedence over the file. Without `--env-file`, compose silently reads `deploy/.env` if it exists.
+
+## 1. Fetch the latest backup from R2
 
 ```powershell
 $env:R2_ENDPOINT          = Read-Host 'R2 endpoint'
@@ -80,15 +70,14 @@ $backup = Get-ChildItem D:\Waregos-Backup\r2\waregos-*.dump.age | Sort-Object Na
 $backup.Name
 ```
 
-- Peringatan "berumur > 8 jam" saat drill produksi = backup di VPS berhenti. Hentikan drill
-  dan periksa healthchecks dan `journalctl -u waregos-backup.service` di VPS.
-- Catat nama file: waktunya (UTC) adalah titik data yang dipulihkan.
+- A warning that the backup is more than 8 hours old (`berumur ... jam`) during a production drill means backups on the VPS have stopped. Stop the drill and check healthchecks and `journalctl -u waregos-backup.service` on the VPS.
+- Write down the file name: its time (UTC) is the point in time being restored.
 
-## 2. Database kosong dan role
+## 2. Empty database and roles
 
 ```powershell
 drill up -d db
-drill ps db        # tunggu STATUS (healthy)
+drill ps db        # wait for STATUS (healthy)
 drill cp deploy/sql/bootstrap-roles.sql db:/tmp/bootstrap.sql
 drill exec db psql -U postgres -d waregos -v ON_ERROR_STOP=1 -f /tmp/bootstrap.sql
 drill exec db rm /tmp/bootstrap.sql
@@ -96,9 +85,11 @@ drill exec db psql -U postgres -d waregos -c "ALTER ROLE waregos_owner PASSWORD 
 drill exec db psql -U postgres -d waregos -c "ALTER ROLE waregos_app PASSWORD '$env:WAREGOS_APP_PASSWORD'"
 ```
 
-Bootstrap harus selesai tanpa `ERROR`.
+The bootstrap must finish without `ERROR`.
 
-## 3. Dekripsi dan restore sebagai `waregos_owner`
+## 3. Decrypt and restore as `waregos_owner`
+
+The prompt asks for the path to the private `age` key.
 
 ```powershell
 $kunci = Read-Host 'Path file kunci privat age'
@@ -109,54 +100,48 @@ drill --profile ops run --rm --no-deps -e PGUSER -e PGPASSWORD `
 Remove-Item Env:PGUSER, Env:PGPASSWORD
 ```
 
-Hasil yang benar, berurutan:
+The correct result, in order:
 
-1. Satu angka: jumlah baris daftar isi dump (patokan: **109** untuk 14 migrasi).
-2. Tepat **satu** error: `schema "public" already exists`, lalu `errors ignored on restore: 1`.
-3. `pg_restore exit 1` (exit 1 karena error di atas).
+1. One number: the line count of the dump's table of contents (reference: **109** with 14 migrations, **117** in the backup of 23 December 2026 with 15).
+2. Exactly **one** error: `schema "public" already exists`, then `errors ignored on restore: 1`.
+3. `pg_restore exit 1` (caused by the error above).
 
-Kalau `age` gagal (`no identity matched`), kuncinya salah atau rusak: **ini temuan serius**,
-hentikan dan catat. Error lain dari `pg_restore` = drill gagal.
+If `age` fails (`no identity matched`), the key is wrong or damaged. **This is a serious finding**: stop and record it. Any other `pg_restore` error means the drill has failed.
 
-## 4. Status migrasi
+## 4. Migration status
 
 ```powershell
 drill --profile ops run --rm migrate /app/node_modules/.bin/prisma migrate status --schema prisma/schema.prisma
 ```
 
-Harus: `Datasource "db": PostgreSQL database "waregos", schema "public" at "db:5432"`,
-`<n> migrations found in prisma/migrations` dan `Database schema is up to date!`
-(`<n>` = jumlah folder di `packages/database/prisma/migrations` pada SHA itu).
+Expected: `Datasource "db": PostgreSQL database "waregos", schema "public" at "db:5432"`, `<n> migrations found in prisma/migrations` and `Database schema is up to date!`, where `<n>` is the number of folders in `packages/database/prisma/migrations` at that SHA.
 
-## 5. Jumlah baris per tabel
+## 5. Row counts per table
 
 ```powershell
 drill cp scripts/row-counts.sql db:/tmp/row-counts.sql
 drill exec db psql -U postgres -d waregos -X -A -F ' ' -t -f /tmp/row-counts.sql | Tee-Object "$drillDir\$($backup.BaseName)-laptop.txt"
 ```
 
-Pembanding dari VPS, dijalankan Raditya **di VPS** sesegera mungkin (bash, dari `/srv/waregos`;
-alias `dc` belum tentu ada di shell VPS, jadi pakai perintah lengkap):
+For comparison, Raditya runs this **on the VPS** as soon as possible (bash, from `/srv/waregos`; the `dc` alias may not exist in the VPS shell, so use the full command):
 
 ```sh
 docker compose -f repo/deploy/compose.yaml --env-file .env exec -T db psql -U postgres -d waregos -X -A -F ' ' -t < repo/scripts/row-counts.sql
 ```
 
-Lolos kalau:
+The drill passes this step if:
 
-- Daftar tabelnya sama persis.
-- `users` > 0 dan `_prisma_migrations` = `<n>` dari langkah 4.
-- Tiap tabel di laptop **≤** VPS, dan selisihnya masuk akal untuk aktivitas toko sejak jam di
-  nama file backup (transaksi, `stock_movements`, `activity_logs`, ...). Tabel yang tidak
-  berubah sejak backup (mis. `units`, `categories` saat katalog diam) harus sama persis.
+- The list of tables is identical.
+- `users` > 0, and `_prisma_migrations` equals `<n>` from step 4.
+- Each table on the laptop has **no more rows** than on the VPS, and the difference is plausible for shop activity since the time in the backup's file name (transactions, `stock_movements`, `activity_logs` and so on). Tables that have not changed since the backup (for example `units`, or `categories` while the catalog is quiet) must be identical.
 
-Sebelum VPS live (uji dengan bucket uji), pembandingnya adalah database sumber dump uji.
+When testing with the test bucket, compare against the database the test dump came from.
 
-## 6. API di atas database hasil restore
+## 6. API on top of the restored database
 
 ```powershell
 drill up -d api
-drill ps api       # tunggu STATUS (healthy); /health menjalankan SELECT 1 sebagai waregos_app
+drill ps api       # wait for STATUS (healthy); /health runs SELECT 1 as waregos_app
 drill cp scripts/restore-drill-login.js api:/tmp/login.js
 $env:DRILL_USERNAME = Read-Host 'Username admin'
 $env:DRILL_PASSWORD = Read-Secret 'Password admin'
@@ -164,35 +149,32 @@ drill exec -e DRILL_USERNAME -e DRILL_PASSWORD api node /tmp/login.js
 Remove-Item Env:DRILL_USERNAME, Env:DRILL_PASSWORD
 ```
 
-Harus: `OK login: <username> (ADMIN), /api/auth/me HTTP 200`. Ini membuktikan hash password,
-JWT dan baca data jalan dengan image produksi. `api` tidak punya port di host (ADR 0008),
-jadi login dilakukan dari dalam container.
+Expected: `OK login: <username> (ADMIN), /api/auth/me HTTP 200`. This proves that password hashes, JWT and data reads work with the production image. `api` has no port on the host (ADR 0008), so the login runs inside the container.
 
-## 7. Bersihkan
+## 7. Clean up
 
 ```powershell
-drill down -v                       # -v: hapus volume berisi salinan data produksi
-docker volume ls -q | Select-String waregos-drill   # harus kosong
-Remove-Item $backup.FullName        # file terenkripsi; aslinya tetap di R2
+drill down -v                       # -v: deletes the volume holding a copy of production data
+docker volume ls -q | Select-String waregos-drill   # must be empty
+Remove-Item $backup.FullName        # encrypted file; the original stays in R2
 ```
 
-Lalu **tutup jendela PowerShell** supaya semua variabel sesi hilang.
+Then **close the PowerShell window** so that all session variables are gone.
 
-## 8. Catat di `docs/history.md`
+## 8. Record it in `docs/history.md`
 
-Satu bagian per drill, tanpa detail server, nama bucket atau account ID:
+One section per drill, without server details, bucket names or account IDs:
 
 ```markdown
-## 2026-MM-DD: Restore drill (lolos | GAGAL)
+## 2026-MM-DD: Restore drill (passed | FAILED)
 
-- Backup: `waregos-YYYYMMDD-HHMMSSZ.dump.age` (<ukuran> byte, umur <n> jam saat ditarik).
-- Image: API dan backup `<sha pendek>`, Postgres `<POSTGRES_TAG>`.
-- Restore sebagai `waregos_owner`: <baris daftar isi> baris daftar isi, satu error yang diharapkan.
-- `prisma migrate status`: <n> migrasi, up to date.
-- Jumlah baris: <n> tabel, laptop <= VPS, selisih terbesar <tabel> (+<n>, aktivitas sejak backup).
-- Login admin lewat API: OK.
-- Waktu total: <n> menit. Catatan: <apa pun yang beda dari runbook ini; runbook ikut diperbaiki>.
+- Backup: `waregos-YYYYMMDD-HHMMSSZ.dump.age` (<size> bytes, <n> hours old when fetched).
+- Image: API and backup `<short sha>`, Postgres `<POSTGRES_TAG>`.
+- Restore as `waregos_owner`: <lines> TOC lines, one expected error.
+- `prisma migrate status`: <n> migrations, up to date.
+- Row counts: <n> tables, laptop <= VPS, largest difference <table> (+<n>, activity since the backup).
+- Admin login through the API: OK.
+- Total time: <n> minutes. Notes: <anything that differed from this runbook; update the runbook too>.
 ```
 
-Drill yang gagal juga dicatat, beserta tiket perbaikannya. Sebelum cutover, drill yang gagal
-berarti cutover ditunda.
+Record failed drills too, together with the ticket for the fix.

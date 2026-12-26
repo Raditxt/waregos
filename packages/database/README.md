@@ -1,69 +1,56 @@
 # @waregos/database
 
-Schema Prisma, migrasi, dan seed untuk PostgreSQL. Schema ada di
-[`prisma/schema.prisma`](prisma/schema.prisma), migrasi di [`prisma/migrations/`](prisma/migrations/).
-Aturan domain yang dijaga database (stok tidak boleh minus, data pembelian tidak diubah, dan lain-lain)
-dijelaskan di [`docs/architecture.md`](../../docs/architecture.md).
+Prisma schema, migrations and seed for PostgreSQL. The schema is in [`prisma/schema.prisma`](prisma/schema.prisma) and the migrations are in [`prisma/migrations/`](prisma/migrations/). The domain rules enforced by the database, such as stock never going negative, are described in [`docs/architecture.md`](../../docs/architecture.md).
 
-## ⚠️ Hanya localhost
+## ⚠️ Localhost only
 
-Semua perintah migrasi dan seed **hanya boleh dijalankan ke database lokal.**
+Every migration and seed command **may only be run against a local database.**
 
-Sebelum `db:migrate`, `db:deploy` atau `db:seed`, baca baris `Datasource` yang dicetak Prisma:
+Before `db:migrate`, `db:deploy` or `db:seed`, read the `Datasource` line printed by Prisma:
 
 ```
 Datasource "db": PostgreSQL database "waregos", schema "public" at "localhost:5432"
 ```
 
-Kalau isinya **bukan** `localhost:5432`, hentikan. Prisma membaca `.env` di folder paket ini, dan
-kalau variabel koneksi di sesi kosong, Prisma diam-diam memakai isi file itu. Kejadian ini pernah
-terjadi (lihat [`docs/history.md`](../../docs/history.md), 2026-11-02).
+If it does **not** say `localhost:5432`, stop. Prisma reads the `.env` file in this package's folder and silently falls back to it when the connection variables are missing from the session. This has happened before (see [`docs/history.md`](../../docs/history.md), 2026-11-02).
 
-Migrasi ke server produksi bukan lewat perintah di sini, tapi lewat service `migrate` di stack VPS
-(lihat [`deploy/README.md`](../../deploy/README.md)) dan hanya dijalankan pemilik repo.
+Production migrations do not use these commands. They run through the `migrate` service in the VPS stack (see [`deploy/README.md`](../../deploy/README.md)) and are carried out only by the repository owner.
 
 ## Setup
 
 ```sh
-cp packages/database/.env.example packages/database/.env   # isi DATABASE_URL dan DIRECT_URL
+cp packages/database/.env.example packages/database/.env   # fill in DATABASE_URL and DIRECT_URL
 ```
 
-File ini terpisah dari `apps/api/.env` karena Prisma CLI membaca `.env` dari folder paket ini.
-File `.env` asli tidak pernah masuk repo.
+This file is separate from `apps/api/.env` because the Prisma CLI reads `.env` from this package's folder. The real `.env` file is never committed.
 
-## Perintah
+## Commands
 
-Dijalankan dari root repo:
+Run from the repository root:
 
 ```sh
-npm run db:generate -w @waregos/database   # buat ulang Prisma Client setelah schema berubah
-npm run db:migrate  -w @waregos/database   # prisma migrate dev: buat migrasi baru (localhost)
-npm run db:deploy   -w @waregos/database   # prisma migrate deploy: terapkan migrasi (localhost)
-npm run db:seed     -w @waregos/database   # isi data awal (localhost)
-npm run db:studio   -w @waregos/database   # Prisma Studio untuk melihat data
+npm run db:generate -w @waregos/database   # regenerate Prisma Client after a schema change
+npm run db:migrate  -w @waregos/database   # prisma migrate dev: create a migration (localhost)
+npm run db:deploy   -w @waregos/database   # prisma migrate deploy: apply migrations (localhost)
+npm run db:seed     -w @waregos/database   # insert initial data (localhost)
+npm run db:studio   -w @waregos/database   # browse data in Prisma Studio
 ```
 
 ## Seed
 
-[`prisma/seed.ts`](prisma/seed.ts) punya dua mode:
+[`prisma/seed.ts`](prisma/seed.ts) has two modes:
 
-| Mode | Pengguna | Kategori | Satuan |
+| Mode | Users | Categories | Units |
 |---|---|---|---|
-| Dev (default) | `admin` / `admin123` (Admin) dan `ibu` / `kasir123` (Kasir) | 7 contoh | 7 (`pcs`, `btl`, `bks`, `dus`, `kg`, `gr`, `ltr`) |
-| `NODE_ENV=production` | satu admin dari `SEED_ADMIN_USERNAME` dan `SEED_ADMIN_PASSWORD` (minimal 12 karakter) | tidak dibuat | 7 |
+| Development (default) | `admin` / `admin123` (Admin) and `ibu` / `kasir123` (Cashier) | 7 samples | 7 (`pcs`, `btl`, `bks`, `dus`, `kg`, `gr`, `ltr`) |
+| `NODE_ENV=production` | one admin from `SEED_ADMIN_USERNAME` and `SEED_ADMIN_PASSWORD` (at least 12 characters) | none | 7 |
 
-Akun dev hanya untuk lokal. Seed memakai `upsert`, jadi aman dijalankan ulang dan tidak menimpa
-data yang sudah ada.
+The development accounts are for local use only. The seed uses `upsert`, so it can be run again without overwriting existing data.
 
-## ⚠️ Jangan hapus folder migrasi yang kosong
+## ⚠️ Do not delete the empty migration folder
 
-`prisma/migrations/20261026083052_restock_policy_fields/` **sengaja kosong** (isinya hanya
-`-- This is an empty migration.`). `prisma migrate dev --create-only` sempat jalan dua kali, jadi ada
-dua folder bernama `restock_policy_fields`; isi sebenarnya ada di `20261026083337_restock_policy_fields`.
+`prisma/migrations/20261026083052_restock_policy_fields/` is **intentionally empty** (it contains only `-- This is an empty migration.`). `prisma migrate dev --create-only` ran twice, which created two folders named `restock_policy_fields`. The real content is in `20261026083337_restock_policy_fields`.
 
-Folder kosong itu sudah tercatat di tabel `_prisma_migrations` di database produksi. Kalau dihapus,
-riwayat migrasi di repo tidak cocok lagi dengan database. **Biarkan keduanya.** Konteks lengkap di
-[`docs/history.md`](../../docs/history.md) bagian "Restock policy, M1".
+The empty migration is already recorded in the production database's `_prisma_migrations` table. Deleting the folder would make the repository's migration history disagree with the database. **Keep both.** The full context is in [`docs/history.md`](../../docs/history.md), under "Restock policy, M1".
 
-Jumlah migrasi saat ini: 14 (termasuk folder kosong itu). Angka ini dipakai sebagai patokan di
-[`docs/restore-drill.md`](../../docs/restore-drill.md).
+There are currently 15 migrations, including the empty one. The [restore drill](../../docs/restore-drill.md) uses this number as a reference.

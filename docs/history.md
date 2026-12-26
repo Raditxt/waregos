@@ -358,3 +358,10 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - Production API `9e9c7e1` → `10e2de2`; the new container started at 07:27:16Z. No migration in this release, so `migrate` was not run.
 - Backup before the release: `waregos-20261223-072528Z.dump.age` (50,197 bytes, 117 TOC lines).
 - `/health` from outside: status ok, database connected. Login, products and closing were checked by hand on the web. The 400 for `QRIS` was tested locally, not against production.
+
+## 2026-12-26: User guides, English documentation, closed tickets removed
+
+- Added `USER_GUIDE.md` (cashier and admin) and `EMERGENCY_GUIDE.md` (outage procedure and paper sales form) in the root. The labels and flows were checked against the web and API source, not in a running app.
+- The READMEs, `SECURITY.md`, `deploy/README.md` and `docs/restore-drill.md` are now in English. Commands are unchanged. Open tickets, code comments and the interface stay in Indonesian.
+- Deleted the closed tickets, both feature specs and `railway.json`. Kept `.scratch/api-hardening/issues/03-dependabot-triage.md`, because the open `chore/deps` ticket uses it as its source. `db-backup.yml` stays until VM-15.
+- Limits found while writing the guides: the web has no way to cancel a sale (API only), **Tutup Buku** on the closing page saves nothing, the expected cash leaves out debt repayments, and the last transaction on the closing page is labelled WIB although the shop uses WITA.
