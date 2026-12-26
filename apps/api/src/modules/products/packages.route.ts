@@ -51,7 +51,7 @@ export async function packagesRoutes(app: FastifyInstance) {
     const { id } = request.params as { id: string }
     const input = createPackageSchema.safeParse(request.body)
     if (!input.success) {
-      return reply.code(400).send(validationError(input.error.errors[0].message))
+      return reply.code(400).send(validationError(input.error.issues[0].message))
     }
     try {
       const result = await service.create(id, input.data)
@@ -70,7 +70,7 @@ export async function packagesRoutes(app: FastifyInstance) {
     const { id, packageId } = request.params as { id: string; packageId: string }
     const input = updatePackageSchema.safeParse(request.body)
     if (!input.success) {
-      return reply.code(400).send(validationError(input.error.errors[0].message))
+      return reply.code(400).send(validationError(input.error.issues[0].message))
     }
     try {
       const result = await service.update(id, packageId, input.data)

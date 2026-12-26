@@ -57,7 +57,7 @@ export async function usersRoutes(app: FastifyInstance) {
     const result = updateUserSchema.safeParse(request.body)
 
     if (!result.success) {
-      return reply.code(400).send(validationError(result.error.errors[0].message))
+      return reply.code(400).send(validationError(result.error.issues[0].message))
     }
 
     // Pelaku selalu admin aktif, jadi selama tidak menonaktifkan diri sendiri
@@ -104,7 +104,7 @@ export async function usersRoutes(app: FastifyInstance) {
     const result = resetPasswordSchema.safeParse(request.body)
 
     if (!result.success) {
-      return reply.code(400).send(validationError(result.error.errors[0].message))
+      return reply.code(400).send(validationError(result.error.issues[0].message))
     }
 
     try {
@@ -139,7 +139,7 @@ export async function usersRoutes(app: FastifyInstance) {
     const result = createUserSchema.safeParse(request.body)
 
     if (!result.success) {
-      return reply.code(400).send(validationError(result.error.errors[0].message))
+      return reply.code(400).send(validationError(result.error.issues[0].message))
     }
 
     try {

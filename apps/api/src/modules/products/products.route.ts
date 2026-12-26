@@ -137,7 +137,7 @@ export async function productsRoutes(app: FastifyInstance) {
     const service = new ProductsService(app.prisma, 'ADMIN');
     const result = createProductSchema.safeParse(request.body);
     if (!result.success) {
-      return reply.code(400).send(validationError(result.error.errors[0].message));
+      return reply.code(400).send(validationError(result.error.issues[0].message));
     }
     let product;
     try {
@@ -168,7 +168,7 @@ export async function productsRoutes(app: FastifyInstance) {
 
     const result = updateProductSchema.safeParse(request.body);
     if (!result.success) {
-      return reply.code(400).send(validationError(result.error.errors[0].message));
+      return reply.code(400).send(validationError(result.error.issues[0].message));
     }
 
     try {

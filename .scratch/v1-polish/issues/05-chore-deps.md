@@ -1,6 +1,6 @@
 # 05 — `chore/deps`: upgrade dependensi
 
-Status: ready-for-agent
+Status: ready-for-human
 Type: task
 Blocked by: `.scratch/vps-migration/issues/14-cutover.md`
 Jadwal: 2026-12-16
@@ -31,8 +31,8 @@ Setelah tiap langkah:
 ## Acceptance
 
 - [ ] Langkah 1–4 masing-masing satu commit, validasi di atas lulus setelah tiap commit.
-- [ ] `npm audit --omit=dev` sebelum dan sesudah dicatat di Comments (jumlah per tingkat).
-- [ ] `next` terpasang >= 16.4.6; `npm run build` menghasilkan semua halaman di `apps/web/out`.
+- [x] `npm audit --omit=dev` sebelum dan sesudah dicatat di Comments (jumlah per tingkat).
+- [x] `next` terpasang >= 16.4.6; `npm run build` menghasilkan semua halaman di `apps/web/out`.
 - [ ] Zod 4 dikerjakan di branch terpisah dengan validasi yang sama, atau dicatat sebagai sisa dengan alasan.
 
 ## Comments
@@ -49,3 +49,17 @@ Setelah tiap langkah:
   langkah 1–2 / PR Dependabot #32). Lint web: 0 error, 2 warning baru dari aturan
   `@next/next/no-location-assign-relative-destination` (`app/error.tsx`, `lib/api.ts`), dibiarkan.
   Dev server tetap diikat ke `127.0.0.1` (lebih aman, tidak ada yang butuh akses LAN ke web dev).
+
+- 2026-12-26 (agent): langkah 1–3 di branch `chore/deps` (satu commit), langkah 5 di `chore/zod-4` di atasnya. Jangan
+  di-merge sebelum paralel run selesai (12 Jan 2027). Keputusan per paket dan rencana Prisma 7 ada di
+  `.scratch/api-hardening/issues/03-dependabot-triage.md`.
+  - `npm audit --omit=dev`: 20 (12 high, 8 moderate) → 5 high setelah langkah 1–3 → 4 high setelah Zod 4.
+  - Validasi setelah langkah 1–3 dan setelah Zod 4: typecheck API dan web, semua `*.test.ts`, lint web (0 error,
+    2 warning lama), dan `npm run build` lulus. Image API dibangun lokal dan uji asapnya lolos.
+    Belum dicek: alur di browser dan API dengan database.
+  - **Zod 4, bug yang dicegah:** `.default()` sekarang tetap terisi setelah `.partial()`. Tanpa perbaikan, PATCH
+    produk yang hanya mengirim harga akan mereset `minStock` ke 5 dan `expiryAlertDays` ke 7. Typecheck dan tes lama
+    tidak menangkapnya; sekarang dijaga `products.schema.test.ts`.
+  - 2.226 input dibandingkan antara Zod 3 dan 4. Sisa beda: teks pesan bawaan (tetap bahasa Inggris, field tanpa
+    pesan sendiri), UUID harus sesuai RFC (semua id dibuat Prisma `uuid()`), datetime wajib memuat detik (web tidak
+    mengirim `purchasedAt`), dan bilangan bulat di atas 2^53 − 1 ditolak.

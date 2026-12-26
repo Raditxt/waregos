@@ -124,6 +124,8 @@ The PM granted an exception to the 24 Dec freeze: packages (ADR 0009) must be li
 
 Verified 2026-11-02 that nothing in `npm audit --omit=dev` blocks the release.
 
+**Steps 1–3 and 5 built and checked locally on 26 Dec** (branches `chore/deps` and, on top of it, `chore/zod-4`); **merge only after the parallel run, 12 Jan 2027**. High findings that stay: `effect` and `deepmerge-ts` through the Prisma CLI. Decisions and the Prisma 7 plan: `.scratch/api-hardening/issues/03-dependabot-triage.md`.
+
 1. Move `shadcn` to `devDependencies`.
 2. `npm audit fix` without `--force`.
 3. Update the `fast-uri` override.
