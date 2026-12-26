@@ -10,6 +10,7 @@ import {
   lineLabel, lineTotal, removeLine, saleOptions, toSaleItems,
   type CartLine, type CartResult, type PriceChange, type SaleProduct,
 } from '@/lib/cart'
+import { receiptLine, type ReceiptItem } from '@/lib/receipt'
 import { MAX_TRANSACTION_ITEMS } from '@waregos/utils'
 import { toast } from 'sonner'
 import { format } from 'date-fns'
@@ -28,7 +29,7 @@ interface Product extends SaleProduct {
 
 interface Receipt {
   invoiceNumber: string
-  items: CartLine[]
+  items: ReceiptItem[]
   totalAmount: number
   paidAmount: number
   changeAmount: number
@@ -226,7 +227,7 @@ export default function PosPage() {
       const trx = res.data.data
       setReceipt({
         invoiceNumber: trx.invoiceNumber,
-        items: [...cart],
+        items: trx.items,
         totalAmount: trx.totalAmount,
         paidAmount: trx.paidAmount,
         changeAmount: trx.changeAmount,
@@ -748,16 +749,17 @@ export default function PosPage() {
               </div>
 
               <div className="space-y-2">
-                {receipt.items.map((item) => (
-                  <div key={lineKey(item)} className="flex justify-between gap-3 text-sm">
-                    <span style={{ color: 'var(--muted-foreground)' }}>
-                      {lineLabel(item)} ×{item.quantity}
-                    </span>
-                    <span className="font-medium" style={{ color: 'var(--foreground)' }}>
-                      {formatRupiah(lineTotal(item))}
-                    </span>
-                  </div>
-                ))}
+                {receipt.items.map((item) => {
+                  const { label, amount } = receiptLine(item)
+                  return (
+                    <div key={item.id} className="flex justify-between gap-3 text-sm">
+                      <span style={{ color: 'var(--muted-foreground)' }}>{label}</span>
+                      <span className="font-medium whitespace-nowrap" style={{ color: 'var(--foreground)' }}>
+                        {amount}
+                      </span>
+                    </div>
+                  )
+                })}
               </div>
 
               <div style={{ borderTop: '1px dashed var(--border)', paddingTop: '12px' }} className="space-y-2">

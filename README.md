@@ -224,6 +224,7 @@ npx tsx packages/utils/src/moving-average-cost.test.ts
 npx tsx apps/web/src/lib/config.test.ts
 npx tsx apps/web/src/lib/packages.test.ts
 npx tsx apps/web/src/lib/cart.test.ts
+npx tsx apps/web/src/lib/receipt.test.ts
 ```
 
 Belum ada test runner. Tiap `*.test.ts` adalah skrip `node:assert` yang mencetak "semua tes lulus".
