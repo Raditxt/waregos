@@ -365,3 +365,10 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - The READMEs, `SECURITY.md`, `deploy/README.md` and `docs/restore-drill.md` are now in English. Commands are unchanged. Open tickets, code comments and the interface stay in Indonesian.
 - Deleted the closed tickets, both feature specs and `railway.json`. Kept `.scratch/api-hardening/issues/03-dependabot-triage.md`, because the open `chore/deps` ticket uses it as its source. `db-backup.yml` stays until VM-15.
 - Limits found while writing the guides: the web has no way to cancel a sale (API only), **Tutup Buku** on the closing page saves nothing, the expected cash leaves out debt repayments, and the last transaction on the closing page is labelled WIB although the shop uses WITA.
+
+## 2026-12-26: Content-Security-Policy enforced
+
+- `apps/web/public/_headers` now sends `Content-Security-Policy` instead of the Report-Only header, and `connect-src` points to `https://api.waregos.com` instead of Railway (PR #64, `main` at `ff2114f`, live 20:58 WITA).
+- Cloudflare Web Analytics was injecting `static.cloudflareinsights.com/beacon.min.js` into the production pages, which breaks `script-src`. It never shows up in a local build. Raditya disabled it for `waregos.com`; to turn it back on, allow that origin in `script-src` first.
+- Tested locally with the enforced header as admin and cashier. In production the header was checked on every page, and the console was clean on login and the dashboard.
+- Rollback: revert `dfe343c` only. The header goes back to Report-Only with the correct API origin.
