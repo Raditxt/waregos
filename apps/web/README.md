@@ -31,6 +31,8 @@ npm run dev                          # web di http://localhost:3000, API ikut ja
 npm run build                        # static export ke apps/web/out
 cd apps/web; npx tsc --noEmit; cd ../..
 npx tsx apps/web/src/lib/config.test.ts   # "config: semua tes lulus"
+npx tsx apps/web/src/lib/packages.test.ts # "packages: semua tes lulus"
+npx tsx apps/web/src/lib/cart.test.ts     # "cart: semua tes lulus"
 ```
 
 ## Layar

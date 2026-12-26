@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-12-23. Owner: Raditya. Update this file when a stage finishes.
+Last updated: 2026-12-26. Owner: Raditya. Update this file when a stage finishes.
 
 ## Where we are
 
@@ -14,7 +14,7 @@ Last updated: 2026-12-23. Owner: Raditya. Update this file when a stage finishes
 - Deploy stack, backups and client IP decided 2026-11-13 (ADR 0006, 0007, 0008). Tickets: `.scratch/vps-migration/` and `.scratch/api-hardening/` (cutover gate).
 - Code PRs are merged to `main` per phase; production only runs images built from `main`.
 - Done so far: freeze dump (VM-01, 2026-11-15), Compose stack (VM-04, 2026-11-16), image build workflow (VM-03) and `TRUST_PROXY_CIDRS` (VM-02) plus `.scratch/api-hardening/` 01–03 (2026-11-17, merged to `main` in PR #12 and #13; first image `waregos-api:d7da86a…` built). On 2026-11-24: backup job (VM-05) closed after a run against the real R2 test bucket, cloud accounts (VM-09: R2 production bucket with lock, healthchecks.io checks, tunnel, public GHCR packages) closed, and the last VM-03 check (pull from the VPS without logging in) verified. On 2026-11-25: restore drill script and runbook (VM-06) closed after a drill against the R2 test bucket with the production `age` key passed. On 2026-11-30: local rehearsal of the stack on the laptop (VM-08) passed and closed. On 2026-12-07: hardening of the Nevalite server (D2) done, all checks passed after a reboot; VM-10a finished (PR #29) and VM-10 done on the VPS (`db` healthy, roles bootstrapped, no migrate, memory baseline recorded, disk check timer installed and its alarm tested). On 2026-12-08: VM-10b done. A backup of a throwaway database on the VPS, holding one year of dummy data, was restored on the laptop with identical row counts; the throwaway database was then dropped, and the production database is still empty. The backup peaked at about 100 of 128 MiB. On 2026-12-09: VM-11 done. The freeze dump was restored on the VPS as `waregos_owner` with exactly one expected error, `prisma migrate status` shows 14 migrations up to date, row counts match ticket 01, and `waregos_app` and `waregos_backup` read every table without manual grants. A backup of the real data came to 44 KB and peaked at about 60 of 128 MiB. On 2026-12-11: VM-12 done. The API is live on `api.waregos.com` through the tunnel, ADR 0008 proofs 2 and 3 passed, and UptimeRobot monitors `/health` (alarm tested). The web still talks to Railway until cutover. On 2026-12-14 and 2026-12-15: VM-13 done. Backups of the production database go to the production R2 bucket every 6 hours; the alarm email was proven (DOWN and UP) and 6 consecutive scheduled runs succeeded by 15 Dec. The restore drill from a production R2 object passed on the laptop on 14 Dec (row counts identical to the VPS, 14 migrations up to date, admin login OK), so the cutover gate is open. On 2026-12-15: VM-14 done. `app.waregos.com` is live on Pages with `NEXT_PUBLIC_API_URL=https://api.waregos.com/api`, the first production deploy (`main` at `2210cf6`) went through a temporary deploy hook, admin and cashier flows passed on the new domain (cashier sees no cost data), and UptimeRobot watches `/login/`. The fallback point was a manual backup taken right before the switch. On 2026-12-21: ticket 16 done. The cutover test data (`TEST Cutover`, one purchase, one sale, two stock movements) was deleted with the guarded SQL after a manual backup; production now holds 18 catalog products and no transactions, purchases or stock movements.
-- Next action: follow the December schedule below; the next migration step is the opening stock on 27–28 Dec. Production is clean (ticket 16 done 21 Dec). The packages API was released on 23 Dec; the packages web is next (section below).
+- Next action: follow the December schedule below; the next migration step is the opening stock on 27–28 Dec. Production is clean (ticket 16 done 21 Dec). The packages API was released on 23 Dec; the first packages web tickets (08, 10) wait for a merge (section below).
 
 ## Packaging before 1 January 2027 (PM, 22 Dec)
 
@@ -22,7 +22,8 @@ The PM granted an exception to the 24 Dec freeze: packages (ADR 0009) must be li
 
 - API part 1 (22 Dec): tickets 04 and 03 (**done 22 Dec**, released 23 Dec).
 - API part 2 (23 Dec): tickets 05, 07 and 06 (**done and released 23 Dec** at `9e9c7e1`; ticket 14, step 1).
-- **Next: web 08, 10, 11, then 09** (purchase per package; its API, 06, is already released). Dates from the PM. Ticket 12 may follow later.
+- Web 08 and 10 (**done 26 Dec** on branch `feat/kemasan-web`, tested locally; not merged, so not live yet).
+- **Next: web 11, then 09** (purchase per package; its API, 06, is already released). Dates from the PM. Ticket 12 may follow later.
 
 ## Scope rule (2026-12-02)
 

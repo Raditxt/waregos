@@ -1,9 +1,15 @@
 'use client'
 
 import { useEffect, useState, useCallback, useRef } from 'react'
+import { AxiosError } from 'axios'
 import { api, getErrorMessage } from '@/lib/api'
 import { formatRupiah, formatNumber, parseNumber } from '@/lib/format'
 import { newUuid } from '@/lib/uuid'
+import {
+  addLine, applyPriceChanges, cartFingerprint, cartTotal, changeQuantity, isLineBelowCost, lineKey,
+  lineLabel, lineTotal, removeLine, saleOptions, toSaleItems,
+  type CartLine, type CartResult, type PriceChange, type SaleProduct,
+} from '@/lib/cart'
 import { MAX_TRANSACTION_ITEMS } from '@waregos/utils'
 import { toast } from 'sonner'
 import { format } from 'date-fns'
@@ -14,28 +20,15 @@ import {
   Receipt, Clock, AlertCircle
 } from 'lucide-react'
 
-interface Product {
-  id: string
-  name: string
-  sellPrice: number
-  buyPrice: number | null
-  stock: number
-  unitSymbol: string
+interface Product extends SaleProduct {
   categoryName: string | null
-}
-
-interface CartItem {
-  productId: string
-  name: string
-  sellPrice: number
-  buyPrice: number | null
-  quantity: number
-  unitSymbol: string
+  // Diisi kalau produk ditemukan lewat barcode kemasannya
+  scannedPackageId?: string
 }
 
 interface Receipt {
   invoiceNumber: string
-  items: CartItem[]
+  items: CartLine[]
   totalAmount: number
   paidAmount: number
   changeAmount: number
@@ -56,11 +49,28 @@ const PAYMENT_METHODS: {
   { key: 'DEBT', label: 'Hutang', icon: CreditCard, color: '#f59e0b' },
 ]
 
+// Daftar baris yang harganya berubah pada 409 PRICE_CHANGED; null untuk error lain
+const priceChangesFrom = (err: unknown): PriceChange[] | null => {
+  const data = err instanceof AxiosError ? err.response?.data : null
+  return data?.error === 'PRICE_CHANGED' && Array.isArray(data.changes) ? data.changes : null
+}
+
+// GET /products?search= tidak mencari barcode kemasan, jadi barcode persis dicoba terpisah
+const findByBarcode = async (barcode: string): Promise<Product[]> => {
+  try {
+    const res = await api.get(`/products/barcode/${encodeURIComponent(barcode)}`)
+    const { product, package: pkg } = res.data.data
+    return [{ ...product, scannedPackageId: pkg?.id }]
+  } catch {
+    return []
+  }
+}
+
 export default function PosPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<Product[]>([])
   const [searching, setSearching] = useState(false)
-  const [cart, setCart] = useState<CartItem[]>([])
+  const [cart, setCart] = useState<CartLine[]>([])
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CASH')
   const [paidAmount, setPaidAmount] = useState('')
   const [customerName, setCustomerName] = useState('')
@@ -72,28 +82,42 @@ export default function PosPage() {
   const searchTimer = useRef<NodeJS.Timeout | null>(null)
   const customerTimer = useRef<NodeJS.Timeout | null>(null)
 
+  // Hanya jawaban untuk pencarian terakhir yang ditampilkan
+  const searchSeq = useRef(0)
+
   const checkoutKeyRef = useRef<{ key: string; fingerprint: string } | null>(null)
 
-  const totalAmount = cart.reduce((s, i) => s + i.sellPrice * i.quantity, 0)
+  const totalAmount = cartTotal(cart)
   const paidAmountNum = Number(parseNumber(paidAmount))
   const change = paidAmountNum - totalAmount
-  const isMarginViolation = cart.some(
-    i => i.buyPrice !== null && i.sellPrice <= i.buyPrice
+  const isMarginViolation = cart.some(isLineBelowCost)
+  const hasPriceChange = cart.some(i => i.previousPrice !== undefined)
+
+  const searchOptions = searchResults.flatMap(p =>
+    saleOptions(p, p.scannedPackageId).map(option => ({
+      option,
+      categoryName: p.categoryName,
+      outOfStock: p.stock < option.qtyPerPackage,
+    }))
   )
 
   const searchProducts = useCallback(async (q: string) => {
+    const seq = ++searchSeq.current
     if (!q.trim()) {
       setSearchResults([])
+      setSearching(false)
       return
     }
     setSearching(true)
     try {
       const res = await api.get('/products', { params: { search: q, limit: 8 } })
-      setSearchResults(res.data.data ?? [])
+      let found: Product[] = res.data.data ?? []
+      if (found.length === 0) found = await findByBarcode(q.trim())
+      if (seq === searchSeq.current) setSearchResults(found)
     } catch {
-      setSearchResults([])
+      if (seq === searchSeq.current) setSearchResults([])
     } finally {
-      setSearching(false)
+      if (seq === searchSeq.current) setSearching(false)
     }
   }, [])
 
@@ -120,50 +144,34 @@ export default function PosPage() {
     return () => { if (customerTimer.current) clearTimeout(customerTimer.current) }
   }, [customerName, paymentMethod])
 
-  const addToCart = (p: Product) => {
-    if (p.stock <= 0) { toast.error('Stok habis'); return }
-    // Batas yang sama ditegakkan API; di sini supaya kasir tahu sebelum membayar
-    if (cart.length >= MAX_TRANSACTION_ITEMS && !cart.some(i => i.productId === p.id)) {
-      toast.error(
-        `Keranjang sudah berisi ${MAX_TRANSACTION_ITEMS} produk. Selesaikan transaksi ini dulu, lalu lanjutkan di transaksi baru.`
-      )
-      return
-    }
-    setCart(prev => {
-      const existing = prev.find(i => i.productId === p.id)
-      if (existing) {
-        if (existing.quantity >= p.stock) { toast.error('Stok tidak mencukupi'); return prev }
-        return prev.map(i => i.productId === p.id
-          ? { ...i, quantity: i.quantity + 1 }
-          : i
-        )
-      }
-      return [...prev, {
-        productId: p.id,
-        name: p.name,
-        sellPrice: p.sellPrice,
-        buyPrice: p.buyPrice,
-        quantity: 1,
-        unitSymbol: p.unitSymbol,
-      }]
-    })
+  // Batas yang sama ditegakkan API; di sini supaya kasir tahu sebelum membayar
+  const applyResult = (result: CartResult, line: CartLine): boolean => {
+    // Keranjang dikosongkan setelah pembayaran berhasil, jadi perubahan di tengahnya akan hilang
+    if (isCheckingOut) return false
+    setCart(result.cart)
+    if (!result.error) return true
+    toast.error(
+      result.error === 'LIMIT'
+        ? `Keranjang sudah berisi ${MAX_TRANSACTION_ITEMS} baris. Selesaikan transaksi ini dulu, lalu lanjutkan di transaksi baru.`
+        : `Stok ${line.name} tidak mencukupi (stok ${line.stock} ${line.unitSymbol})`
+    )
+    return false
+  }
+
+  const addToCart = (option: CartLine) => {
+    if (!applyResult(addLine(cart, option), option)) return
     setSearchQuery('')
     setSearchResults([])
     searchRef.current?.focus()
   }
 
-  const updateQty = (productId: string, delta: number) => {
-    setCart(prev => prev
-      .map(i => i.productId === productId
-        ? { ...i, quantity: Math.max(0, i.quantity + delta) }
-        : i
-      )
-      .filter(i => i.quantity > 0)
-    )
+  const updateQty = (line: CartLine, delta: number) => {
+    applyResult(changeQuantity(cart, lineKey(line), delta), line)
   }
 
-  const removeFromCart = (productId: string) => {
-    setCart(prev => prev.filter(i => i.productId !== productId))
+  const removeFromCart = (line: CartLine) => {
+    if (isCheckingOut) return
+    setCart(prev => removeLine(prev, lineKey(line)))
   }
 
   const handleSelectPaymentMethod = (method: PaymentMethod) => {
@@ -198,9 +206,7 @@ export default function PosPage() {
     const fingerprint = JSON.stringify([
       paymentMethod,
       customerName.trim(),
-      [...cart]
-        .sort((a, b) => a.productId.localeCompare(b.productId))
-        .map((i) => [i.productId, i.quantity, i.sellPrice]),
+      cartFingerprint(cart),
     ])
     let attempt = checkoutKeyRef.current
     if (!attempt || attempt.fingerprint !== fingerprint) {
@@ -210,11 +216,7 @@ export default function PosPage() {
 
     try {
       const res = await api.post('/transactions', {
-        items: cart.map(i => ({
-          productId: i.productId,
-          quantity: i.quantity,
-          sellPrice: i.sellPrice,
-        })),
+        items: toSaleItems(cart),
         paymentMethod,
         paidAmount: paymentMethod === 'CASH' ? paidAmountNum : 0,
         customerName: paymentMethod === 'DEBT' ? customerName.trim() : undefined,
@@ -239,6 +241,9 @@ export default function PosPage() {
       setPaymentMethod('CASH')
       checkoutKeyRef.current = null
     } catch (err) {
+      // Harga berubah: perbarui dan tandai barisnya. Kasir yang menekan bayar lagi.
+      const changes = priceChangesFrom(err)
+      if (changes) setCart(prev => applyPriceChanges(prev, changes))
       toast.error(getErrorMessage(err))
     } finally {
       setIsCheckingOut(false)
@@ -291,22 +296,23 @@ export default function PosPage() {
 
           {searchResults.length > 0 && (
             <div
-              className="absolute top-full left-0 right-0 mt-1 rounded-xl overflow-hidden z-20"
+              className="absolute top-full left-0 right-0 mt-1 rounded-xl overflow-y-auto z-20"
               style={{
+                maxHeight: 'min(26rem, 60vh)',
                 background: 'var(--card)',
                 border: '1px solid var(--border)',
                 boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
               }}
             >
-              {searchResults.map(p => (
+              {searchOptions.map(({ option, categoryName, outOfStock }) => (
                 <button
-                  key={p.id}
-                  onClick={() => addToCart(p)}
-                  disabled={p.stock <= 0}
+                  key={lineKey(option)}
+                  onClick={() => addToCart(option)}
+                  disabled={outOfStock}
                   className="w-full flex items-center justify-between px-4 py-3 text-left transition-colors text-sm"
                   style={{ borderBottom: '1px solid var(--border)' }}
                   onMouseEnter={(e) => {
-                    if (p.stock > 0) e.currentTarget.style.background = 'var(--muted)'
+                    if (!outOfStock) e.currentTarget.style.background = 'var(--muted)'
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.background = 'transparent'
@@ -314,21 +320,23 @@ export default function PosPage() {
                 >
                   <div>
                     <p className="font-medium" style={{
-                      color: p.stock <= 0 ? 'var(--muted-foreground)' : 'var(--foreground)'
+                      color: outOfStock ? 'var(--muted-foreground)' : 'var(--foreground)'
                     }}>
-                      {p.name}
+                      {lineLabel(option)}{option.packageId === null && ` · ${option.unitSymbol}`}
                     </p>
                     <p className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-                      Stok: {p.stock} {p.unitSymbol}
-                      {p.categoryName && ` · ${p.categoryName}`}
+                      Stok: {option.stock} {option.unitSymbol}
+                      {categoryName && ` · ${categoryName}`}
                     </p>
                   </div>
                   <div className="text-right shrink-0 ml-4">
                     <p className="font-bold" style={{ color: 'var(--primary)' }}>
-                      {formatRupiah(p.sellPrice)}
+                      {formatRupiah(option.sellPrice)}
                     </p>
-                    {p.stock <= 0 && (
-                      <span className="text-xs" style={{ color: 'var(--error)' }}>Habis</span>
+                    {outOfStock && (
+                      <span className="text-xs" style={{ color: 'var(--error)' }}>
+                        {option.stock <= 0 ? 'Habis' : 'Stok kurang'}
+                      </span>
                     )}
                   </div>
                 </button>
@@ -398,30 +406,40 @@ export default function PosPage() {
             ) : (
               <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
                 {cart.map((item) => {
-                  const isViolation = item.buyPrice !== null && item.sellPrice <= item.buyPrice
+                  const isViolation = isLineBelowCost(item)
+                  const priceChanged = item.previousPrice !== undefined
                   return (
                     <div
-                      key={item.productId}
+                      key={lineKey(item)}
                       className="flex items-center gap-3 px-4 py-3"
-                      style={isViolation ? { background: 'rgba(239,68,68,0.05)' } : {}}
+                      style={{
+                        background: isViolation
+                          ? 'rgba(239,68,68,0.05)'
+                          : priceChanged ? 'rgba(245,158,11,0.1)' : undefined,
+                      }}
                     >
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                           <p className="text-sm font-medium truncate" style={{ color: 'var(--foreground)' }}>
-                            {item.name}
+                            {lineLabel(item)}
                           </p>
                           {isViolation && (
                             <AlertCircle className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--error)' }} />
                           )}
                         </div>
                         <p className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-                          {formatRupiah(item.sellPrice)} / {item.unitSymbol}
+                          {formatRupiah(item.sellPrice)} / {item.packageName ?? item.unitSymbol}
                         </p>
+                        {item.previousPrice !== undefined && (
+                          <p className="text-xs mt-0.5 font-semibold" style={{ color: 'var(--warning)' }}>
+                            Harga berubah, sebelumnya {formatRupiah(item.previousPrice)}
+                          </p>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-1 shrink-0">
                         <button
-                          onClick={() => updateQty(item.productId, -1)}
+                          onClick={() => updateQty(item, -1)}
                           className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
                           style={{ background: 'var(--muted)', color: 'var(--foreground)' }}
                           onMouseEnter={(e) => e.currentTarget.style.background = 'var(--border)'}
@@ -436,7 +454,7 @@ export default function PosPage() {
                           {item.quantity}
                         </span>
                         <button
-                          onClick={() => updateQty(item.productId, 1)}
+                          onClick={() => updateQty(item, 1)}
                           className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
                           style={{ background: 'var(--muted)', color: 'var(--foreground)' }}
                           onMouseEnter={(e) => e.currentTarget.style.background = 'var(--border)'}
@@ -448,12 +466,12 @@ export default function PosPage() {
 
                       <div className="text-right shrink-0 min-w-20">
                         <p className="text-sm font-bold" style={{ color: 'var(--foreground)' }}>
-                          {formatRupiah(item.sellPrice * item.quantity)}
+                          {formatRupiah(lineTotal(item))}
                         </p>
                       </div>
 
                       <button
-                        onClick={() => removeFromCart(item.productId)}
+                        onClick={() => removeFromCart(item)}
                         className="p-1.5 rounded-lg transition-colors shrink-0"
                         style={{ color: 'var(--muted-foreground)' }}
                         onMouseEnter={(e) => {
@@ -669,6 +687,11 @@ export default function PosPage() {
               ⚠️ Ada produk dengan harga jual ≤ harga beli
             </p>
           )}
+          {hasPriceChange && (
+            <p className="text-xs text-center mb-2" style={{ color: 'var(--warning)' }}>
+              Ada harga yang berubah. Periksa total, lalu bayar lagi.
+            </p>
+          )}
           <button
             onClick={handleCheckout}
             disabled={
@@ -726,12 +749,12 @@ export default function PosPage() {
 
               <div className="space-y-2">
                 {receipt.items.map((item) => (
-                  <div key={item.productId} className="flex justify-between text-sm">
+                  <div key={lineKey(item)} className="flex justify-between gap-3 text-sm">
                     <span style={{ color: 'var(--muted-foreground)' }}>
-                      {item.name} ×{item.quantity}
+                      {lineLabel(item)} ×{item.quantity}
                     </span>
                     <span className="font-medium" style={{ color: 'var(--foreground)' }}>
-                      {formatRupiah(item.sellPrice * item.quantity)}
+                      {formatRupiah(lineTotal(item))}
                     </span>
                   </div>
                 ))}
