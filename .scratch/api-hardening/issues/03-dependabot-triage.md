@@ -122,3 +122,40 @@ Branch: shared with vps-migration 02 and api-hardening 01/02
   Tidak ada advisory baru di image API sejak 30 Nov; versi ketiga paket tidak berubah.
   Tidak ada perubahan dependensi, image tidak perlu di-build ulang.
   **Gerbang D10 / VM-14: lulus, cutover boleh jalan.**
+
+- 2026-12-26 (agent): `chore/deps` (D15) dikerjakan di laptop, branch `chore/deps` dan `chore/zod-4` (Zod 4 dan catatan ini). **Belum di-merge**:
+  dijadwalkan setelah paralel run (12 Jan 2027). API alert Dependabot sekarang bisa dibaca dari sesi agent.
+
+  | `npm audit` | critical | high | moderate | low |
+  |---|---|---|---|---|
+  | `main` 51c7921 | 0 | 12 | 14 | 1 |
+  | setelah `shadcn` ke dev, override `fast-uri`, `npm audit fix` | 0 | 5 | 0 | 1 |
+  | setelah Zod 4 | 0 | 4 | 0 | 1 |
+
+  4 high yang tersisa = 2 advisory (`effect`, `deepmerge-ts`) + 2 paket induknya (`@prisma/config`, `prisma`).
+  Di GitHub: 9 alert high terbuka sekarang; seharusnya tinggal 2 (#74, #37) setelah merge ke `main`.
+
+  | Paket | Keputusan |
+  |---|---|
+  | `body-parser`, `hono`, `@hono/node-server` | Hilang dari lockfile: `shadcn` 4.24.1 tidak lagi memakai MCP SDK lama. |
+  | `systeminformation` 5.33.41, `follow-redirects` 1.16.3, `axios` 1.23.0, `es-toolkit` 1.54.0, `semver`, `minimatch`, `postcss-selector-parser` | Diperbaiki lewat `npm audit fix` tanpa `--force`. PR #59 dan #60 tidak perlu di-merge. |
+  | `fast-uri` 3.1.9 / 4.2.4 | Diperbaiki; override 3.x dinaikkan ke 3.1.9. |
+  | `zod` 4.6.7 | Diperbaiki. Diukur: 32.000 elemen rusak ditolak dalam 0,1 ms dengan 1 issue (Zod 3: 34–95 ms). |
+  | `effect` 3.21.0 | **Diterima**, alasan 30 Nov tetap berlaku (hanya Prisma CLI, bukan proses API). **Koreksi: Prisma 7 belum menutupnya**, lihat di bawah. |
+  | `deepmerge-ts` 7.1.5 | **Diterima**, alasan 17 Nov tetap berlaku. Tertutup oleh Prisma 7 (8.0.2). |
+  | `esbuild` 0.27.7 (low) | **Diterima**: lewat `tsup` 8, advisory hanya menyangkut dev server esbuild yang tidak kita pakai. Butuh `tsup` 9 (major). |
+
+  **Rencana Prisma 7** (branch sendiri, setelah v1; alert `zod` tidak ada hubungannya dengan Prisma):
+
+  - Prisma 7.10.1 mengunci `effect` 3.20.0, padahal patch-nya 3.22.1. Jadi hanya `deepmerge-ts` yang tertutup.
+    Pilihan untuk `effect`: tunggu rilis 7.x berikutnya, atau override `effect` ke 3.22.1 (belum dicoba).
+    Cek ulang `npm view @prisma/config dependencies` sebelum mulai. Prisma 8 baru rilis, jangan dulu.
+  - Perubahan wajib (panduan upgrade resmi Prisma): driver adapter `@prisma/adapter-pg` di
+    `apps/api/src/plugins/prisma.ts` dan `seed.ts`; `url`/`directUrl` pindah ke `prisma.config.ts`
+    (nilai `DIRECT_URL` menjadi `datasource.url` untuk CLI); env dimuat sendiri dengan `dotenv`;
+    `prisma generate` dan seed tidak lagi otomatis.
+  - Harus dibuktikan dulu: Prisma 7 berbentuk ESM, sedangkan API dibundel CJS oleh `tsup`. Panduan tidak
+    menyebut CJS. Generator `prisma-client` juga memindahkan client dari `node_modules` (Dockerfile menyalinnya dari sana).
+  - Timeout koneksi `pg` bawaannya 0 (v6: 5 detik), jadi atur eksplisit. Service `migrate` di
+    `deploy/compose.yaml` perlu ikut membawa `prisma.config.ts`.
+  - Uji: rehearsal Docker penuh (migrate, seed, API) dan alur transaksi yang memakai advisory lock, sebelum rilis.
