@@ -55,6 +55,7 @@ npx tsx packages/utils/src/moving-average-cost.test.ts  # prints "moving-average
 npx tsx apps/web/src/lib/config.test.ts              # prints "config: semua tes lulus"; throws on failure
 npx tsx apps/web/src/lib/packages.test.ts            # prints "packages: semua tes lulus"; throws on failure
 npx tsx apps/web/src/lib/cart.test.ts                # prints "cart: semua tes lulus"; throws on failure
+npx tsx apps/web/src/lib/receipt.test.ts             # prints "receipt: semua tes lulus"; throws on failure
 
 # Database (packages/database; schema at packages/database/prisma/schema.prisma)
 npm run db:migrate  -w @waregos/database   # prisma migrate dev (new migration), localhost only

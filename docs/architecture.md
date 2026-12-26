@@ -17,7 +17,7 @@ apps/
   web/                 Next.js 16 / React 19 dashboard, static export (no server code)
     src/app/<screen>/  one folder per screen, each layout.tsx wraps AppShell
     src/components/    layout (AppShell, Sidebar), ui (shadcn/ui)
-    src/lib/           api (axios), config (API URL), store (zustand auth), cart (keranjang POS), packages (kemasan), format, utils
+    src/lib/           api (axios), config (API URL), store (zustand auth), cart (keranjang POS), packages (kemasan), receipt (baris struk), format, utils
 packages/
   database/            Prisma schema, migrations, seed
   types/               DTOs / JwtPayload shared by api and web
