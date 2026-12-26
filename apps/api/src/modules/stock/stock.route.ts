@@ -16,7 +16,7 @@ export async function stockRoutes(app: FastifyInstance) {
   }, async (request, reply) => {
     const parsed = adjustStockSchema.safeParse(request.body)
     if (!parsed.success) {
-      return reply.code(400).send(validationError(parsed.error.errors[0].message))
+      return reply.code(400).send(validationError(parsed.error.issues[0].message))
     }
     try {
       const payload = request.user as JwtPayload
@@ -55,7 +55,7 @@ export async function stockRoutes(app: FastifyInstance) {
   }, async (request, reply) => {
     const parsed = correctCostSchema.safeParse(request.body)
     if (!parsed.success) {
-      return reply.code(400).send(validationError(parsed.error.errors[0].message))
+      return reply.code(400).send(validationError(parsed.error.issues[0].message))
     }
     try {
       const payload = request.user as JwtPayload

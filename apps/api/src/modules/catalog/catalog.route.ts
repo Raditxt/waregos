@@ -37,7 +37,7 @@ export async function catalogRoutes(app: FastifyInstance) {
   }, async (request, reply) => {
     const parsed = categoryBodySchema.safeParse(request.body)
     if (!parsed.success) {
-      return reply.code(400).send(validationError(parsed.error.errors[0].message))
+      return reply.code(400).send(validationError(parsed.error.issues[0].message))
     }
     try {
       const data = await service.createCategory(parsed.data.name)
@@ -63,7 +63,7 @@ export async function catalogRoutes(app: FastifyInstance) {
     const { id } = request.params as { id: string }
     const parsed = categoryBodySchema.safeParse(request.body)
     if (!parsed.success) {
-      return reply.code(400).send(validationError(parsed.error.errors[0].message))
+      return reply.code(400).send(validationError(parsed.error.issues[0].message))
     }
     try {
       const data = await service.updateCategory(id, parsed.data.name)

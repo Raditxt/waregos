@@ -6,10 +6,10 @@ import { addDebtSchema } from '../modules/debt/debt.schema'
 
 const PRODUCT_ID = '3f2b8c1e-6d4a-4b7f-9e21-5a8c0d7e4f10'
 
-// Pesan yang dikirim route ke klien: validationError(result.error.errors[0].message)
+// Pesan yang dikirim route ke klien: validationError(result.error.issues[0].message)
 function firstError(schema: { safeParse: (v: unknown) => any }, input: unknown): string | null {
   const r = schema.safeParse(input)
-  return r.success ? null : r.error.errors[0].message
+  return r.success ? null : r.error.issues[0].message
 }
 
 // --- Login ---

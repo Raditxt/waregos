@@ -1,6 +1,8 @@
 import { z } from 'zod'
 
-export const createProductSchema = z.object({
+// Tanpa .default() di sini: di Zod 4 default tetap terisi walau field dibuat opsional lewat
+// .partial(), jadi PATCH yang tidak mengirim minStock akan menimpanya kembali ke 5.
+const productFields = z.object({
   name: z.string().min(1, { message: 'Nama produk wajib diisi' }).max(100),
   sku: z.string().optional(),
   barcode: z.string().optional(),
@@ -14,17 +16,22 @@ export const createProductSchema = z.object({
   stock: z
     .number()
     .int()
-    .min(0, { message: 'Stok tidak boleh negatif' })
-    .default(0),
+    .min(0, { message: 'Stok tidak boleh negatif' }),
 
-  minStock: z.number().int().min(0).default(5),
+  minStock: z.number().int().min(0),
 
   expiryDate: z.string().date().optional(),
 
-  expiryAlertDays: z.number().int().min(1).default(7).optional(),
+  expiryAlertDays: z.number().int().min(1),
 })
 
-export const updateProductSchema = createProductSchema
+export const createProductSchema = productFields.extend({
+  stock: productFields.shape.stock.default(0),
+  minStock: productFields.shape.minStock.default(5),
+  expiryAlertDays: productFields.shape.expiryAlertDays.default(7),
+})
+
+export const updateProductSchema = productFields
   .omit({ stock: true, buyPrice: true })
   .partial()
 

@@ -31,7 +31,7 @@ export async function authRoutes(app: FastifyInstance) {
   }, async (request, reply) => {
     const result = loginSchema.safeParse(request.body);
     if (!result.success) {
-      return reply.code(400).send(validationError(result.error.errors[0].message));
+      return reply.code(400).send(validationError(result.error.issues[0].message));
     }
 
     try {
@@ -88,7 +88,7 @@ export async function authRoutes(app: FastifyInstance) {
   }, async (request, reply) => {
     const result = changePasswordSchema.safeParse(request.body);
     if (!result.success) {
-      return reply.code(400).send(validationError(result.error.errors[0].message));
+      return reply.code(400).send(validationError(result.error.issues[0].message));
     }
 
     try {

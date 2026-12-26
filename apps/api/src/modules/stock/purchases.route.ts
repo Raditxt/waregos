@@ -37,7 +37,7 @@ export async function purchasesRoutes(app: FastifyInstance) {
   }, async (request, reply) => {
     const result = createPurchaseSchema.safeParse(request.body);
     if (!result.success) {
-      return reply.code(400).send(validationError(result.error.errors[0].message));
+      return reply.code(400).send(validationError(result.error.issues[0].message));
     }
     try {
       const payload = request.user as JwtPayload;
