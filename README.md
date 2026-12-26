@@ -222,6 +222,7 @@ npx tsx apps/api/src/shared/body-limit.test.ts
 npx tsx apps/api/src/shared/line-totals.test.ts
 npx tsx packages/utils/src/moving-average-cost.test.ts
 npx tsx apps/web/src/lib/config.test.ts
+npx tsx apps/web/src/lib/packages.test.ts
 ```
 
 Belum ada test runner. Tiap `*.test.ts` adalah skrip `node:assert` yang mencetak "semua tes lulus".

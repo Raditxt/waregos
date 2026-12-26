@@ -1,6 +1,6 @@
 # 08 — Web: kelola kemasan di halaman Produk (admin)
 
-Status: ready-for-agent
+Status: resolved
 Type: feature
 Blocked by: 05
 Estimasi: 2,5 jam
@@ -19,11 +19,30 @@ ADR: 0009 (keputusan 2, 3)
 
 ## Acceptance
 
-- [ ] Di lokal: tambah Box isi 5 Rp11.000 ke satu produk, ubah harganya, nonaktifkan; ketiganya tampil benar dan
+- [x] Di lokal: tambah Box isi 5 Rp11.000 ke satu produk, ubah harganya, nonaktifkan; ketiganya tampil benar dan
       muncul di audit log.
-- [ ] Form menolak isi < 2, kedua centang kosong, dan bisa dijual tanpa harga, sebelum request dikirim.
-- [ ] Saat ubah, isi tampil tetapi tidak bisa diketik; menyimpan harga baru berhasil.
-- [ ] Login kasir: tidak ada tombol kelola kemasan.
-- [ ] `cd apps/web; npx tsc --noEmit` lulus.
+- [x] Form menolak isi < 2, kedua centang kosong, dan bisa dijual tanpa harga, sebelum request dikirim.
+- [x] Saat ubah, isi tampil tetapi tidak bisa diketik; menyimpan harga baru berhasil.
+- [x] Login kasir: tidak ada tombol kelola kemasan.
+- [x] `cd apps/web; npx tsc --noEmit` lulus.
 
 ## Comments
+
+### 2026-12-26 — selesai
+
+Diuji di browser lokal (`localhost:3000`, database `[::1]:5432`) sebagai admin uji dan kasir `ibu`.
+
+- UI ada di `products/package-manager.tsx`, dibuka dari bagian KEMASAN di dialog edit produk. Aturan form ada di `lib/packages.ts`,
+  dengan tes `lib/packages.test.ts`.
+- Box isi 5 ditambahkan dengan harga Rp9.000 (= modal 1.800 × 5): peringatan tampil dan simpan tetap berhasil. Harga lalu diubah ke
+  Rp11.000, dan kemasan dihapus setelah konfirmasi. Daftar benar di setiap langkah; audit log berisi `CREATE_PACKAGE`,
+  `UPDATE_PACKAGE`, `DELETE_PACKAGE` dengan badge hijau, biru, merah.
+- Isi 1, isi 2.5, dua centang kosong, dan bisa dijual tanpa harga ditolak dengan pesan; tidak ada request yang terkirim.
+- Saat ubah, kolom isi terkunci dengan teks bantu; harga baru tersimpan.
+- Barcode dikosongkan → body berisi `"barcode":null`. "Bisa dijual" dimatikan → `"sellPrice":null`.
+- Barcode milik produk lain → "Barcode sudah dipakai TEST Obat Nyamuk X", isian form tetap ada.
+- Setelah tambah/ubah/hapus: `GET /products/:id` lalu daftar di halaman yang sama (diuji di halaman 2 dari 2). Nama produk yang
+  sedang diketik tidak hilang.
+- Kasir: halaman Produk tidak punya tombol edit atau kelola kemasan.
+- Modal null tanpa peringatan dibuktikan lewat tes, tidak di browser.
+- `npx tsc --noEmit` lulus.

@@ -10,9 +10,11 @@ import { id } from 'date-fns/locale'
 import {
   Plus, Search, Pencil, Trash2, Loader2,
   PackageX, History, X, AlertTriangle,
-  Package, ChevronDown, ChevronUp, Tags, Boxes, Coins
+  Package, PackageOpen, ChevronDown, ChevronUp, Tags, Boxes, Coins
 } from 'lucide-react'
+import { packageLabel, type ProductPackage } from '@/lib/packages'
 import { CategoryManager } from './category-manager'
+import { PackageManager } from './package-manager'
 
 type ExpiryStatus = 'ok' | 'expiring_soon' | 'expired'
 type AdjustReason = 'EXPIRED' | 'DAMAGED' | 'LOST' | 'CORRECTION'
@@ -48,6 +50,7 @@ interface ProductDto {
   expiredQuantity: number
   expiringSoonQuantity: number
   untrackedQuantity: number
+  packages: ProductPackage[]
   isActive: boolean
 }
 
@@ -182,6 +185,7 @@ export default function ProductsPage() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editingProduct, setEditingProduct] = useState<ProductDto | null>(null)
+  const [packageManagerOpen, setPackageManagerOpen] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
 
@@ -467,6 +471,19 @@ export default function ProductsPage() {
     if (!filterValid) setCategoryFilter('')
 
     await fetchProducts(1, search, filterValid ? categoryFilter : '')
+  }
+
+  // Isian form produk yang belum disimpan sengaja tidak disentuh
+  const refreshPackages = async () => {
+    if (!editingId) return
+    try {
+      const res = await api.get(`/products/${editingId}`)
+      const fresh: ProductDto = res.data.data
+      setEditingProduct((prev) => (prev?.id === fresh.id ? fresh : prev))
+    } catch {
+      toast.error('Kemasan sudah tersimpan, tetapi gagal memuat ulang. Buka lagi produknya.')
+    }
+    await fetchProducts(page)
   }
 
   return (
@@ -935,6 +952,28 @@ export default function ProductsPage() {
                     Stok bertambah lewat menu Pembelian dan modal dihitung otomatis dari pembelian.
                     Dua tombol di atas untuk perbaikan, dan keduanya tercatat di audit.
                   </p>
+                  <div
+                    className="flex items-center justify-between gap-3 pt-3"
+                    style={{ borderTop: '1px solid var(--border)' }}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold" style={mutedText}>KEMASAN</p>
+                      <p className="text-sm font-bold truncate" style={{ color: 'var(--foreground)' }}>
+                        {editingProduct.packages.length > 0
+                          ? editingProduct.packages.map((k) => packageLabel(k.name, k.qtyPerPackage)).join(', ')
+                          : 'Belum ada'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPackageManagerOpen(true)}
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold shrink-0"
+                      style={{ background: 'var(--card)', color: 'var(--foreground)', border: '1px solid var(--border)' }}
+                    >
+                      <PackageOpen className="w-3.5 h-3.5" />
+                      Kelola kemasan
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <p className="text-xs" style={mutedText}>
@@ -1413,6 +1452,14 @@ export default function ProductsPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {packageManagerOpen && editingProduct && (
+        <PackageManager
+          product={editingProduct}
+          onClose={() => setPackageManagerOpen(false)}
+          onChanged={refreshPackages}
+        />
       )}
 
       <CategoryManager

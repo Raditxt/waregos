@@ -53,6 +53,7 @@ npx tsx apps/api/src/shared/body-limit.test.ts       # prints "body-limit: semua
 npx tsx apps/api/src/shared/line-totals.test.ts      # prints "line-totals: semua tes lulus"; throws on failure
 npx tsx packages/utils/src/moving-average-cost.test.ts  # prints "moving-average-cost: semua tes lulus"; throws on failure
 npx tsx apps/web/src/lib/config.test.ts              # prints "config: semua tes lulus"; throws on failure
+npx tsx apps/web/src/lib/packages.test.ts            # prints "packages: semua tes lulus"; throws on failure
 
 # Database (packages/database; schema at packages/database/prisma/schema.prisma)
 npm run db:migrate  -w @waregos/database   # prisma migrate dev (new migration), localhost only
