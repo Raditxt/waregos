@@ -22,8 +22,10 @@ ADR: 0009 (keputusan 4)
 
 ### 2026-12-26 — selesai
 
-- **Cakupan:** satu-satunya layar web yang menampilkan barang per transaksi adalah struk POS. Halaman riwayat dan detail
+- **Cakupan:** satu-satunya layar transaksi di web yang menampilkan barang adalah struk POS. Halaman riwayat dan detail
   transaksi belum ada di web dan tidak dibuat di tiket ini.
+- Riwayat di halaman Hutang juga menampilkan barang ("X · Box isi 5 ×2 = Rp 22.000"), dari JSON yang disimpan saat menjual,
+  jadi sudah berupa snapshot. Formatnya tidak diubah di tiket ini.
 - Struk kini memakai `items` dari balasan `POST /transactions`, bukan keranjang. Format barisnya fungsi murni di
   `lib/receipt.ts`, dengan tes `lib/receipt.test.ts` (pcs, kemasan, dan kemasan yang nama serta harganya sudah diganti).
 - Diuji di browser lokal (`localhost:3000`, database `localhost:5432`) sebagai kasir `ibu`: 2 Box isi 5 + 1 pcs, bayar
