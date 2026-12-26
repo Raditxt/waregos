@@ -48,7 +48,7 @@ The PM granted an exception to the 24 Dec freeze: packages (ADR 0009) must be li
 | 12 Dec | Restore drill from **production** R2 (**cutover gate**) (**done 14 Dec**) | VM-13 |
 | 13 Dec | Cutover (**done 15 Dec**) | VM-14 |
 | 14 Dec | Starts with **measuring G1-01 on the production build (about 30 min)** (**done 21 Dec: under 1 s, ticket closed**), then **grilling G1-05 (about 1 h)** before any code, then friendlier CRUD + hide QRIS from POS (**QRIS done and released 23 Dec**) | G1-01, G1-05, `.scratch/v1-polish/` 02 |
-| 15 Dec | CSP headers (`apps/web/public/_headers`): Report-Only, check the console, then enforce | `.scratch/v1-polish/` 04 |
+| 15 Dec | CSP headers (`apps/web/public/_headers`): Report-Only, check the console, then enforce (**done and live 26 Dec**, PR #64) | `.scratch/v1-polish/` 04 |
 | 16 Dec | `chore/deps` (validated locally: typecheck + build); step 4 (Next) already done 8 Dec | `.scratch/v1-polish/` 05 |
 | 17 Dec | Grilling: packaging (box/pcs) → ADR (**done 21 Dec**: ADR 0009, tickets 03–16) | `.scratch/kemasan-harga/` 01 |
 | 18–19 Dec | Build packaging (**moved**: API part 1 on 22 Dec, part 2 on 23 Dec, see the packaging section) | `.scratch/kemasan-harga/` 03–12 |

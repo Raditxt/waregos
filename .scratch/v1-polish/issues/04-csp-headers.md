@@ -1,6 +1,6 @@
 # 04 — Content-Security-Policy di `apps/web/public/_headers`
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 Blocked by: `.scratch/vps-migration/issues/14-cutover.md` (API sudah di `https://api.waregos.com`)
 Jadwal: 2026-12-15
@@ -29,9 +29,9 @@ Report-Only atau pakai override sementara yang tidak di-commit.
 ## Acceptance
 
 - [x] `connect-src` memuat `https://api.waregos.com`, URL Railway hilang.
-- [ ] Daftar halaman yang dicek (admin dan kasir) dan hasil console dicatat di Comments; tidak ada pelanggaran tersisa.
+- [x] Daftar halaman yang dicek (admin dan kasir) dan hasil console dicatat di Comments; tidak ada pelanggaran tersisa.
 - [x] Commit Report-Only dan commit enforce terpisah.
-- [ ] Setelah deploy (oleh Raditya): header `Content-Security-Policy` tampil di `https://app.waregos.com` dan POS jalan.
+- [x] Setelah deploy (oleh Raditya): header `Content-Security-Policy` tampil di `https://app.waregos.com` dan POS jalan.
 - [x] `npm run build` lulus.
 
 ## Comments
@@ -49,3 +49,12 @@ ditukar ke API lokal, dan pelanggaran dicatat lewat `report-uri` (keduanya hanya
 **Masih terbuka:** di produksi, Cloudflare Web Analytics menyuntik `https://static.cloudflareinsights.com/beacon.min.js`,
 yang melanggar `script-src`. Matikan Web Analytics untuk `app.waregos.com` di dashboard Cloudflare (Raditya) sebelum
 merge. Aplikasi tetap jalan kalau skrip itu diblokir, tapi console tidak bersih.
+
+**2026-12-26, produksi (PR #64, `main` di `ff2114f`)**
+
+- Raditya mematikan Cloudflare Web Analytics sebelum merge. Skrip beacon hilang dari halaman login.
+- Deploy Cloudflare Pages selesai 20.58 WITA. Header enforce tampil di 11 halaman dan halaman 404, tanpa
+  `-Report-Only`, dengan `connect-src` ke `https://api.waregos.com`.
+- Panggilan ke API dari halaman login produksi tembus.
+- Raditya login di produksi dan menyatakan aman. Screenshot console mencakup login dan dashboard: tidak ada
+  pelanggaran atau error.
