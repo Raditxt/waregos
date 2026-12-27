@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, getErrorMessage } from '@/lib/api'
+import { cancelOption } from '@/lib/cancellation'
 import { formatRupiah, formatShopTime } from '@/lib/format'
 import { shopDateString } from '@waregos/utils'
 import type { TransactionDto } from '@waregos/types'
 import { toast } from 'sonner'
-import { Calendar, Loader2, ReceiptText } from 'lucide-react'
+import { Calendar, Info, Loader2, ReceiptText } from 'lucide-react'
 
 const PAGE_SIZE = '30'
 
@@ -42,7 +43,8 @@ function OutlineButton({
 }
 
 export default function TransactionsPage() {
-  const today = shopDateString(new Date())
+  const now = new Date()
+  const today = shopDateString(now)
   const [selectedDate, setSelectedDate] = useState(today)
   const [notes, setNotes] = useState<TransactionDto[]>([])
   const [loading, setLoading] = useState(true)
@@ -80,6 +82,8 @@ export default function TransactionsPage() {
     const run = async () => { await fetchNotes() }
     run()
   }, [fetchNotes])
+
+  const hasReportOnly = notes.some((note) => cancelOption(note, now) === 'REPORT')
 
   return (
     <div className="space-y-6">
@@ -129,6 +133,18 @@ export default function TransactionsPage() {
         ) : (
           <>
             <p className="text-xs px-2 mb-2" style={mutedText}>{total} nota, jam dalam WITA</p>
+            {hasReportOnly && (
+              <div
+                className="flex items-start gap-2 px-3 py-2.5 mb-2 rounded-xl text-sm"
+                style={{ background: 'var(--muted)', color: 'var(--foreground)' }}
+              >
+                <Info className="w-4 h-4 mt-0.5 shrink-0" style={mutedText} />
+                <p>
+                  Nota tunai sebelum hari ini tidak bisa dibatalkan dari sini karena kasnya sudah dihitung.
+                  Catat nomor notanya, lalu lapor ke Raditya.
+                </p>
+              </div>
+            )}
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-xs" style={{ ...mutedText, borderBottom: '1px solid var(--border)' }}>
@@ -136,6 +152,7 @@ export default function TransactionsPage() {
                   <th className="hidden sm:table-cell text-left py-3 px-2 font-medium">Metode</th>
                   <th className="hidden sm:table-cell text-left py-3 px-2 font-medium">Status</th>
                   <th className="text-right py-3 px-2 font-medium">Total</th>
+                  <th className="hidden sm:table-cell py-3 px-2"><span className="sr-only">Aksi</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -146,6 +163,18 @@ export default function TransactionsPage() {
                       {STATUS_BADGE[note.status].label}
                     </span>
                   )
+                  const option = cancelOption(note, now)
+                  const action = option === 'ALLOWED' ? (
+                    <button
+                      className="px-3 py-2 rounded-xl text-sm font-semibold whitespace-nowrap"
+                      style={{ background: 'var(--error-light)', color: 'var(--error)' }}
+                      aria-label={`Batalkan nota ${note.invoiceNumber}`}
+                    >
+                      Batalkan
+                    </button>
+                  ) : option === 'REPORT' ? (
+                    <span className="text-xs whitespace-nowrap" style={mutedText}>Lapor ke Raditya</span>
+                  ) : null
                   return (
                     <tr key={note.id} className="align-top" style={{ borderBottom: '1px solid var(--border)' }}>
                       <td className="py-3 px-2">
@@ -155,7 +184,7 @@ export default function TransactionsPage() {
                         <p className="text-xs mt-0.5" style={mutedText}>
                           {formatShopTime(note.createdAt)} · {note.userName}
                         </p>
-                        {/* Di HP, metode dan status pindah ke sini supaya tabel muat tanpa digeser */}
+                        {/* Di HP, metode dan status pindah ke sini, dan aksi ke bawah total, supaya muat tanpa digeser */}
                         <div className="flex flex-wrap gap-1 mt-1.5 sm:hidden">{method}{status}</div>
                       </td>
                       <td className="hidden sm:table-cell py-3 px-2">{method}</td>
@@ -165,7 +194,9 @@ export default function TransactionsPage() {
                         style={{ color: 'var(--foreground)' }}
                       >
                         {formatRupiah(note.totalAmount)}
+                        {action && <div className="mt-2 font-normal sm:hidden">{action}</div>}
                       </td>
+                      <td className="hidden sm:table-cell py-3 px-2 text-right">{action}</td>
                     </tr>
                   )
                 })}
