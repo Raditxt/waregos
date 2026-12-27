@@ -8,7 +8,7 @@ import {
   LayoutDashboard, ShoppingCart, Package, TrendingUp,
   ShoppingBag, BookCheck, CreditCard, Users,
   ShieldCheck, LogOut, ChevronRight,
-  PanelLeft, PanelLeftClose
+  PanelLeft, PanelLeftClose, ReceiptText
 } from 'lucide-react'
 
 const navItems = [
@@ -18,6 +18,7 @@ const navItems = [
   { href: '/purchases', label: 'Pembelian', icon: ShoppingBag, adminOnly: true },
   { href: '/closing', label: 'Closing', icon: BookCheck, adminOnly: false },
   { href: '/debts', label: 'Hutang', icon: CreditCard, adminOnly: false },
+  { href: '/transactions', label: 'Daftar Nota', icon: ReceiptText, adminOnly: true },
   { href: '/reports', label: 'Laporan', icon: TrendingUp, adminOnly: true },
   { href: '/users', label: 'Users', icon: Users, adminOnly: true },
   { href: '/audit', label: 'Audit Log', icon: ShieldCheck, adminOnly: true },

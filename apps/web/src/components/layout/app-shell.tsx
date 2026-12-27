@@ -7,7 +7,7 @@ import { API_ORIGIN } from '@/lib/config'
 import { Sidebar } from './sidebar'
 import { Menu, X } from 'lucide-react'
 
-const ADMIN_ONLY_ROUTES = ['/users', '/purchases', '/reports', '/audit']
+const ADMIN_ONLY_ROUTES = ['/users', '/purchases', '/reports', '/transactions', '/audit']
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter()

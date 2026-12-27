@@ -40,3 +40,21 @@ export const formatDateTime = (dateStr: string): string => {
     minute: '2-digit',
   })
 }
+
+// Tanggal dan jam di zona toko, bukan zona perangkat
+const SHOP_TIME_ZONE = 'Asia/Makassar'
+
+export const formatShopTime = (dateStr: string): string =>
+  new Date(dateStr).toLocaleTimeString('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: SHOP_TIME_ZONE,
+  })
+
+export const formatShopDate = (dateStr: string): string =>
+  formatDate(dateStr, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: SHOP_TIME_ZONE,
+  })

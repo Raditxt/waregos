@@ -154,6 +154,7 @@ npx tsx apps/web/src/lib/config.test.ts
 npx tsx apps/web/src/lib/packages.test.ts
 npx tsx apps/web/src/lib/cart.test.ts
 npx tsx apps/web/src/lib/receipt.test.ts
+npx tsx apps/web/src/lib/cancellation.test.ts
 ```
 
 There is no test runner yet. Each `*.test.ts` file is a `node:assert` script that prints `semua tes lulus` ("all tests passed").

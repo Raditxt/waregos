@@ -29,6 +29,7 @@ npx tsx apps/web/src/lib/config.test.ts   # "config: semua tes lulus"
 npx tsx apps/web/src/lib/packages.test.ts # "packages: semua tes lulus"
 npx tsx apps/web/src/lib/cart.test.ts     # "cart: semua tes lulus"
 npx tsx apps/web/src/lib/receipt.test.ts  # "receipt: semua tes lulus"
+npx tsx apps/web/src/lib/cancellation.test.ts # "cancellation: semua tes lulus"
 ```
 
 ## Screens
@@ -44,6 +45,7 @@ Each screen has its own folder in `src/app/`. After login, every `layout.tsx` wr
 | Closing | `closing/` | Admin, Cashier |
 | Hutang (customer debt) | `debts/` | Admin, Cashier |
 | Pembelian (purchases) | `purchases/` | Admin |
+| Daftar Nota (sales) | `transactions/` | Admin |
 | Laporan (reports) | `reports/` | Admin |
 | Users | `users/` | Admin |
 | Audit Log | `audit/` | Admin |

@@ -95,7 +95,7 @@ export interface TransactionDto {
   userId: string
   userName: string
   status: 'COMPLETED' | 'CANCELLED' | 'REFUNDED'
-  paymentMethod: 'CASH' | 'TRANSFER' | 'QRIS'
+  paymentMethod: 'CASH' | 'DEBT' | 'TRANSFER' | 'QRIS'
   totalAmount: number
   paidAmount: number
   changeAmount: number
@@ -108,8 +108,12 @@ export interface TransactionItemDto {
   id: string
   productId: string
   productName: string
-  quantity: number
-  buyPrice: number
+  quantity: number                // selalu satuan dasar, juga untuk baris kemasan
+  packageId: string | null
+  packageName: string | null      // kolom kemasan null untuk baris satuan dasar
+  qtyPerPackage: number | null
+  packageQuantity: number | null
+  buyPrice: number | null         // null untuk kasir
   sellPrice: number
   subtotal: number
 }

@@ -48,6 +48,8 @@ Domain terms used in Waregos. The UI and API messages use the Indonesian term; c
 
 **Transaksi / Transaction.** One POS sale with an invoice number. Payment method `CASH` or `DEBT`. `QRIS` and `TRANSFER` are old enum values only; the API does not accept them. Cancelling keeps the record (`CANCELLED`) and returns the stock.
 
+**Nota.** On the **Daftar Nota** screen, a *Transaksi*: one sale to a customer, found by its invoice number. In **Pembelian** and **Produk**, "Nota" means the supplier's own invoice number for a purchase (`supplierRef`). Say "nota pemasok" for that one when the context is unclear.
+
 **Hutang / Customer debt** (`DebtTransaction`). An append-only ledger per customer, keyed by the normalized, case-insensitive name. Entry types: `DEBT` (+), `PAYMENT` (−), `CANCEL` (−, reversing entry). The balance is their signed sum. Avoid "edit debt".
 
 **Closing harian / Daily closing.** End-of-day summary per payment method, used to match physical cash against the system. Days follow shop time (WITA, UTC+8).

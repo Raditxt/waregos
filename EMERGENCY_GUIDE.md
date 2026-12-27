@@ -60,7 +60,7 @@ Also write down any debt repayments received.
 | **Sesi kamu sudah habis** | Sign in again |
 | The phone or laptop is broken | Sign in at **https://app.waregos.com** on another device. Saved data is not stored on the broken device |
 | The phone or laptop is lost or stolen | Call the admin immediately. The admin resets the password in **Users**, which signs out every device |
-| A sale was entered incorrectly | Write down the invoice number and tell the admin. Do not enter a correcting sale |
+| A sale was entered incorrectly | For a cash sale, give the money back. Write down the invoice number, the time and what went wrong, and tell the admin **the same day**, before closing. Do not enter a second sale to balance it out |
 
 ## For the admin
 
