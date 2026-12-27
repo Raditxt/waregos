@@ -45,6 +45,7 @@ Each screen has its own folder in `src/app/`. After login, every `layout.tsx` wr
 | Closing | `closing/` | Admin, Cashier |
 | Hutang (customer debt) | `debts/` | Admin, Cashier |
 | Pembelian (purchases) | `purchases/` | Admin |
+| Daftar Nota (sales) | `transactions/` | Admin |
 | Laporan (reports) | `reports/` | Admin |
 | Users | `users/` | Admin |
 | Audit Log | `audit/` | Admin |
