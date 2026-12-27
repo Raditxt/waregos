@@ -8,15 +8,9 @@ import { shopDateString } from '@waregos/utils'
 import type { TransactionDto } from '@waregos/types'
 import { toast } from 'sonner'
 import { Calendar, Info, Loader2, ReceiptText } from 'lucide-react'
+import { METHOD_LABEL } from './labels'
 
 const PAGE_SIZE = '30'
-
-const METHOD_LABEL: Record<TransactionDto['paymentMethod'], string> = {
-  CASH: 'Tunai',
-  DEBT: 'Hutang',
-  TRANSFER: 'Transfer',
-  QRIS: 'QRIS',
-}
 
 const STATUS_BADGE: Record<TransactionDto['status'], { label: string; className: string }> = {
   COMPLETED: { label: 'Selesai', className: 'badge-success' },
