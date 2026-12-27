@@ -59,7 +59,7 @@ Admin bisa membatalkan penjualan yang salah dari web. API-nya sudah ada: `PATCH 
 - [x] Nota yang sama dibatalkan dari dua tab: yang kedua menampilkan error, daftar dimuat ulang, dan stok tidak dobel.
 - [x] Tombol konfirmasi mati selama proses, dan gagal memuat daftar memunculkan toast.
 - [x] Nota kemasan tampil benar di modal, misalnya "2 × Box isi 5", bukan 10 box.
-- [x] Tabel dan modal nyaman dipakai di layar HP.
+- [ ] Tabel dan modal nyaman dipakai di layar HP.
 - [x] `cd apps/web; npx tsc --noEmit`, `npm run lint`, dan `npm run build` lulus. Semua uji dilakukan di localhost.
 - [x] `USER_GUIDE.md` ("If you make a mistake" dan "Cancelling a sale") serta `docs/roadmap.md` diperbarui.
 

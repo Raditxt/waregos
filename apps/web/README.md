@@ -29,6 +29,7 @@ npx tsx apps/web/src/lib/config.test.ts   # "config: semua tes lulus"
 npx tsx apps/web/src/lib/packages.test.ts # "packages: semua tes lulus"
 npx tsx apps/web/src/lib/cart.test.ts     # "cart: semua tes lulus"
 npx tsx apps/web/src/lib/receipt.test.ts  # "receipt: semua tes lulus"
+npx tsx apps/web/src/lib/cancellation.test.ts # "cancellation: semua tes lulus"
 ```
 
 ## Screens
