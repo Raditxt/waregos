@@ -59,7 +59,7 @@ The PM granted an exception to the 24 Dec freeze: packages (ADR 0009) must be li
 | 24 Dec | Product website (**moved to January**) | `.scratch/jualan/` 01 |
 | 25 Dec | Demo on Render + Neon (**moved to January**) | `.scratch/jualan/` 02 |
 | 26 Dec | Cashier account for Ibu + user guide (**guides written 26 Dec**: `USER_GUIDE.md`, `EMERGENCY_GUIDE.md`; Raditya trains Ibu in person; production account created; still open: confirm login on Ibu's device, print the emergency guide) | — |
-| 27 Dec | Cancel a sale from the web (admin only; the API already supports it) · closing time label WIB → WITA | — |
+| 27 Dec | Cancel a sale from the web (admin only; the API already supports it) (**built and tested on localhost 27 Dec**, branch `feat/batalkan-penjualan-web`, not merged yet) · closing time label WIB → WITA | `.scratch/v1-polish/` 07 |
 | 28 Dec | Cash debt payments counted in the closing cash · Tutup Buku saves the cash count · API release before the web merge | — |
 | 29 Dec | Web 09: purchase and opening stock per package · backup, Ubuntu updates, server restart | `.scratch/kemasan-harga/` 09 |
 | 30 Dec | "Server unreachable" message with retry, POS cart kept · CSP check in production · final test of all features · **v1.0.0 + FEATURE FREEZE** | `.scratch/v1-polish/` 01 (part) |

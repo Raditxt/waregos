@@ -19,6 +19,7 @@ If the application or the internet is down, use the [Emergency Guide](EMERGENCY_
 | **Closing** | Compare the cash drawer with the system | Yes | Yes |
 | **Hutang** | Customer debt and repayments | Yes | Yes |
 | **Pembelian** | Record incoming goods and opening stock | No | Yes |
+| **Daftar Nota** | See the sales of a day and cancel a wrong one | No | Yes |
 | **Laporan** | Sales, profit and stock reports | No | Yes |
 | **Users** | Manage accounts and passwords | No | Yes |
 | **Audit Log** | See who did what, and when | No | Yes |
@@ -87,7 +88,7 @@ A repayment cannot exceed the outstanding debt. Use **Catat Hutang** only for de
 
 ### If you make a mistake
 
-There is no button to cancel a completed sale. Write down the invoice number, the time and what went wrong, then tell the admin. Do not enter a second sale to balance it out.
+Only an admin can cancel a completed sale. For a cash sale, give the money back. Then write down the invoice number, the time and what went wrong, and tell the admin **the same day**, before closing. Do not enter a second sale to balance it out.
 
 ## Admin guide
 
@@ -135,7 +136,21 @@ Lost goods and count corrections require a note. A cost correction applies only 
 
 ### Cancelling a sale
 
-The web application has no screen for cancelling a completed sale yet. The API supports cancellation (admin only), so pass the invoice number to whoever maintains the system. Do not use a stock correction as a substitute: it fixes the stock but leaves the sales figures and any customer debt wrong.
+Do this in the evening, **before** counting the cash in **Closing**.
+
+1. Open **Daftar Nota**. It shows today's sales; choose another date if needed. All times are WITA.
+2. Find the invoice number the cashier wrote down and press **Batalkan**.
+3. Check the goods and the total, then press **Ya, Batalkan Nota**. This cannot be undone.
+
+The goods return to stock. A cancelled cash sale lowers the expected cash in **Closing**; a cancelled credit sale lowers the customer's debt.
+
+| Sale | Can it be cancelled here? |
+|---|---|
+| Cash, today | Yes |
+| Cash, before today | No. That day's cash is already counted. Give the invoice number to Raditya |
+| Credit (**Hutang**), any date | Yes. The sales figures of that date change too. It is refused when the customer's remaining debt is smaller than the sale |
+
+If the connection drops while cancelling, check the status in the list before trying again. Do not use a stock correction as a substitute: it fixes the stock but leaves the sales figures and any customer debt wrong.
 
 ### Reviewing the business
 

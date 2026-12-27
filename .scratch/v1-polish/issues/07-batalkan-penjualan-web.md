@@ -1,6 +1,6 @@
 # 07 — Web: batalkan penjualan (khusus admin)
 
-Status: ready-for-agent
+Status: ready-for-human
 Type: feature
 Blocked by: None
 Jadwal: 2026-12-27
@@ -47,21 +47,21 @@ Admin bisa membatalkan penjualan yang salah dari web. API-nya sudah ada: `PATCH 
 
 ## Acceptance
 
-- [ ] Admin bisa membuka halaman dari sidebar. Kasir tidak bisa, dan API membalas 403 untuk token kasir.
-- [ ] Nota tunai hari ini dibatalkan: status berubah, stok kembali, dan kas di Closing turun sebesar total nota.
-- [ ] Nota tunai kemarin tidak punya tombol; nota hutang kemarin punya.
-- [ ] Nota dengan metode selain `CASH` dan `DEBT` tidak punya tombol, termasuk nota hari ini.
-- [ ] Nota yang sudah `CANCELLED` atau `REFUNDED` tidak punya tombol.
-- [ ] Batas hari benar pada 23.59 dan 00.00 WITA, termasuk saat perangkat memakai WIB.
-- [ ] Halaman yang dibiarkan terbuka lewat tengah malam mengecek ulang tanggal saat tombol konfirmasi ditekan.
-- [ ] Nota hutang dibatalkan: saldo pelanggan turun. Kalau ditolak karena saldo kurang, pesan API tampil dan nota tetap
+- [x] Admin bisa membuka halaman dari sidebar. Kasir tidak bisa, dan API membalas 403 untuk token kasir.
+- [x] Nota tunai hari ini dibatalkan: status berubah, stok kembali, dan kas di Closing turun sebesar total nota.
+- [x] Nota tunai kemarin tidak punya tombol; nota hutang kemarin punya.
+- [x] Nota dengan metode selain `CASH` dan `DEBT` tidak punya tombol, termasuk nota hari ini.
+- [x] Nota yang sudah `CANCELLED` atau `REFUNDED` tidak punya tombol.
+- [x] Batas hari benar pada 23.59 dan 00.00 WITA, termasuk saat perangkat memakai WIB.
+- [x] Halaman yang dibiarkan terbuka lewat tengah malam mengecek ulang tanggal saat tombol konfirmasi ditekan.
+- [x] Nota hutang dibatalkan: saldo pelanggan turun. Kalau ditolak karena saldo kurang, pesan API tampil dan nota tetap
       `COMPLETED`.
-- [ ] Nota yang sama dibatalkan dari dua tab: yang kedua menampilkan error, daftar dimuat ulang, dan stok tidak dobel.
-- [ ] Tombol konfirmasi mati selama proses, dan gagal memuat daftar memunculkan toast.
-- [ ] Nota kemasan tampil benar di modal, misalnya "2 × Box isi 5", bukan 10 box.
-- [ ] Tabel dan modal nyaman dipakai di layar HP.
-- [ ] `cd apps/web; npx tsc --noEmit`, `npm run lint`, dan `npm run build` lulus. Semua uji dilakukan di localhost.
-- [ ] `USER_GUIDE.md` ("If you make a mistake" dan "Cancelling a sale") serta `docs/roadmap.md` diperbarui.
+- [x] Nota yang sama dibatalkan dari dua tab: yang kedua menampilkan error, daftar dimuat ulang, dan stok tidak dobel.
+- [x] Tombol konfirmasi mati selama proses, dan gagal memuat daftar memunculkan toast.
+- [x] Nota kemasan tampil benar di modal, misalnya "2 × Box isi 5", bukan 10 box.
+- [x] Tabel dan modal nyaman dipakai di layar HP.
+- [x] `cd apps/web; npx tsc --noEmit`, `npm run lint`, dan `npm run build` lulus. Semua uji dilakukan di localhost.
+- [x] `USER_GUIDE.md` ("If you make a mistake" dan "Cancelling a sale") serta `docs/roadmap.md` diperbarui.
 
 ## Out of scope
 
@@ -75,3 +75,7 @@ Admin bisa membatalkan penjualan yang salah dari web. API-nya sudah ada: `PATCH 
 ## Comments
 
 - 2026-12-27: keputusan diambil Raditya lewat sesi grilling. Belum ada kode.
+- 2026-12-27: dibangun di branch `feat/batalkan-penjualan-web` (halaman `/transactions`, menu Daftar Nota) dan diuji di
+  localhost dengan database sekali pakai. Batas 23.59/00.00 WITA dan perangkat WIB dibuktikan lewat
+  `cancellation.test.ts`; lewat tengah malam disimulasikan dengan menggeser jam browser. Layar HP baru lewat emulasi
+  375 px. Sisa: uji manual Raditya di HP asli, lalu merge.
