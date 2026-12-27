@@ -6,8 +6,10 @@ import { cancelOption } from '@/lib/cancellation'
 import { formatRupiah, formatShopTime } from '@/lib/format'
 import { shopDateString } from '@waregos/utils'
 import type { TransactionDto } from '@waregos/types'
+import { isAxiosError } from 'axios'
 import { toast } from 'sonner'
 import { Calendar, Info, Loader2, ReceiptText } from 'lucide-react'
+import { CancelNoteModal } from './cancel-note-modal'
 import { METHOD_LABEL } from './labels'
 
 const PAGE_SIZE = '30'
@@ -48,6 +50,9 @@ export default function TransactionsPage() {
   const [totalPages, setTotalPages] = useState(1)
   const latestRequest = useRef(0)
 
+  const [cancelTarget, setCancelTarget] = useState<TransactionDto | null>(null)
+  const [cancelling, setCancelling] = useState(false)
+
   const fetchNotes = useCallback(async (p = 1) => {
     // Balasan untuk tanggal atau halaman lama tidak boleh menimpa yang baru
     const request = ++latestRequest.current
@@ -76,6 +81,36 @@ export default function TransactionsPage() {
     const run = async () => { await fetchNotes() }
     run()
   }, [fetchNotes])
+
+  const handleCancel = async () => {
+    if (!cancelTarget) return
+    // Halaman bisa dibiarkan terbuka lewat tengah malam, jadi tanggal dicek lagi di sini
+    if (cancelOption(cancelTarget, new Date()) !== 'ALLOWED') {
+      toast.error('Hari sudah berganti (WITA). Nota tunai ini tidak bisa dibatalkan dari sini, lapor ke Raditya.')
+      setCancelTarget(null)
+      await fetchNotes(page)
+      return
+    }
+
+    setCancelling(true)
+    try {
+      await api.patch(`/transactions/${cancelTarget.id}/cancel`)
+      toast.success(`Nota ${cancelTarget.invoiceNumber} dibatalkan`)
+    } catch (err) {
+      // Tanpa balasan, pembatalan mungkin sudah masuk
+      const noResponse = isAxiosError(err) && !err.response
+      toast.error(
+        noResponse
+          ? 'Koneksi terputus. Cek status nota di daftar sebelum mencoba lagi.'
+          : getErrorMessage(err),
+        { duration: 10000 }
+      )
+    } finally {
+      setCancelling(false)
+      setCancelTarget(null)
+      await fetchNotes(page)
+    }
+  }
 
   const hasReportOnly = notes.some((note) => cancelOption(note, now) === 'REPORT')
 
@@ -160,6 +195,7 @@ export default function TransactionsPage() {
                   const option = cancelOption(note, now)
                   const action = option === 'ALLOWED' ? (
                     <button
+                      onClick={() => setCancelTarget(note)}
                       className="px-3 py-2 rounded-xl text-sm font-semibold whitespace-nowrap"
                       style={{ background: 'var(--error-light)', color: 'var(--error)' }}
                       aria-label={`Batalkan nota ${note.invoiceNumber}`}
@@ -212,6 +248,15 @@ export default function TransactionsPage() {
           </>
         )}
       </div>
+
+      {cancelTarget && (
+        <CancelNoteModal
+          note={cancelTarget}
+          cancelling={cancelling}
+          onConfirm={handleCancel}
+          onClose={() => setCancelTarget(null)}
+        />
+      )}
     </div>
   )
 }
