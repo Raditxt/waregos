@@ -71,6 +71,7 @@ export default function TransactionsPage() {
       if (request !== latestRequest.current) return
       // Daftar lama disembunyikan: statusnya mungkin sudah tidak benar
       setLoadFailed(true)
+      setPage(p)
       toast.error(`Gagal memuat daftar nota. ${getErrorMessage(err)}`)
     } finally {
       if (request === latestRequest.current) setLoading(false)

@@ -9,7 +9,7 @@ const mutedText = { color: 'var(--muted-foreground)' }
 const soldQuantity = (item: TransactionItemDto): string =>
   item.packageName !== null && item.qtyPerPackage !== null
     ? `${item.packageQuantity} × ${packageLabel(item.packageName, item.qtyPerPackage)}`
-    : `${item.quantity} ×`
+    : String(item.quantity)
 
 export function CancelNoteModal({
   note, cancelling, onConfirm, onClose,
@@ -87,7 +87,7 @@ export function CancelNoteModal({
               ) : (
                 <><strong>Kembalikan {total}</strong> ke pembeli. Kas di Closing ikut turun.</>
               )}
-              {' '}Nota yang sudah dibatalkan tidak bisa dikembalikan.
+              {' '}Pembatalan ini permanen.
             </p>
           </div>
         </div>
