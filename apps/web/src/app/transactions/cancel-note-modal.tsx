@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { formatRupiah, formatShopDate, formatShopTime } from '@/lib/format'
 import { packageLabel } from '@/lib/packages'
 import type { TransactionDto, TransactionItemDto } from '@waregos/types'
@@ -19,6 +20,9 @@ export function CancelNoteModal({
   onConfirm: () => void
   onClose: () => void
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useEffect(() => { dialogRef.current?.focus() }, [])
+
   const total = formatRupiah(note.totalAmount)
   const details = [
     ['Nomor nota', note.invoiceNumber],
@@ -34,10 +38,12 @@ export function CancelNoteModal({
       onClick={() => { if (!cancelling) onClose() }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="cancel-note-title"
-        className="w-full max-w-md rounded-2xl max-h-[85vh] flex flex-col"
+        className="w-full max-w-md rounded-2xl max-h-[85vh] flex flex-col outline-none"
         style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
         onClick={(e) => e.stopPropagation()}
       >

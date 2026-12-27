@@ -113,11 +113,14 @@ export default function TransactionsPage() {
     }
   }
 
+  // Selama modal terbuka, halaman di belakangnya juga tidak bisa dicapai dengan keyboard.
+  // Kontrolnya ikut dimatikan selama proses, untuk browser lama yang belum mengenal inert.
+  const modalOpen = cancelTarget !== null
   const hasReportOnly = notes.some((note) => cancelOption(note, now) === 'REPORT')
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
+      <div inert={modalOpen} className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold" style={{ color: 'var(--foreground)' }}>
             Daftar Nota
@@ -133,6 +136,7 @@ export default function TransactionsPage() {
             type="date"
             value={selectedDate}
             max={today}
+            disabled={cancelling}
             // Tanggal kosong akan memuat nota dari semua tanggal
             onChange={(e) => { if (e.target.value) setSelectedDate(e.target.value) }}
             className="bg-transparent text-sm outline-none"
@@ -141,7 +145,7 @@ export default function TransactionsPage() {
         </label>
       </div>
 
-      <div className="rounded-2xl p-3 sm:p-5" style={cardStyle}>
+      <div inert={modalOpen} className="rounded-2xl p-3 sm:p-5" style={cardStyle}>
         {loading ? (
           <div className="flex flex-col items-center justify-center py-16 gap-3">
             <Loader2 className="w-8 h-8 animate-spin" style={{ color: 'var(--primary)' }} />
@@ -197,6 +201,7 @@ export default function TransactionsPage() {
                   const action = option === 'ALLOWED' ? (
                     <button
                       onClick={() => setCancelTarget(note)}
+                      disabled={cancelling}
                       className="px-3 py-2 rounded-xl text-sm font-semibold whitespace-nowrap"
                       style={{ background: 'var(--error-light)', color: 'var(--error)' }}
                       aria-label={`Batalkan nota ${note.invoiceNumber}`}
@@ -237,10 +242,10 @@ export default function TransactionsPage() {
               <div className="flex items-center justify-between mt-4 pt-4">
                 <p className="text-sm" style={mutedText}>Halaman {page} dari {totalPages}</p>
                 <div className="flex gap-2">
-                  <OutlineButton disabled={page <= 1} onClick={() => fetchNotes(page - 1)}>
+                  <OutlineButton disabled={cancelling || page <= 1} onClick={() => fetchNotes(page - 1)}>
                     Sebelumnya
                   </OutlineButton>
-                  <OutlineButton disabled={page >= totalPages} onClick={() => fetchNotes(page + 1)}>
+                  <OutlineButton disabled={cancelling || page >= totalPages} onClick={() => fetchNotes(page + 1)}>
                     Berikutnya
                   </OutlineButton>
                 </div>
