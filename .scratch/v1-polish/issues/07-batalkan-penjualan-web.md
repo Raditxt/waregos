@@ -1,6 +1,6 @@
 # 07 — Web: batalkan penjualan (khusus admin)
 
-Status: ready-for-human
+Status: resolved
 Type: feature
 Blocked by: None
 Jadwal: 2026-12-27
@@ -59,7 +59,7 @@ Admin bisa membatalkan penjualan yang salah dari web. API-nya sudah ada: `PATCH 
 - [x] Nota yang sama dibatalkan dari dua tab: yang kedua menampilkan error, daftar dimuat ulang, dan stok tidak dobel.
 - [x] Tombol konfirmasi mati selama proses, dan gagal memuat daftar memunculkan toast.
 - [x] Nota kemasan tampil benar di modal, misalnya "2 × Box isi 5", bukan 10 box.
-- [ ] Tabel dan modal nyaman dipakai di layar HP.
+- [x] Tabel dan modal nyaman dipakai di layar HP.
 - [x] `cd apps/web; npx tsc --noEmit`, `npm run lint`, dan `npm run build` lulus. Semua uji dilakukan di localhost.
 - [x] `USER_GUIDE.md` ("If you make a mistake" dan "Cancelling a sale") serta `docs/roadmap.md` diperbarui.
 
@@ -79,3 +79,6 @@ Admin bisa membatalkan penjualan yang salah dari web. API-nya sudah ada: `PATCH 
   localhost dengan database sekali pakai. Batas 23.59/00.00 WITA dan perangkat WIB dibuktikan lewat
   `cancellation.test.ts`; lewat tengah malam disimulasikan dengan menggeser jam browser. Layar HP baru lewat emulasi
   375 px. Sisa: uji manual Raditya di HP asli, lalu merge.
+- 2026-12-27: **selesai**, di-merge dan live (PR #72). Diuji ulang lewat browser dengan API dan Postgres asli di stack
+  Docker sekali pakai: akses kasir, batal tunai dan hutang, dua tab, nota kemarin, fokus keyboard di modal, dan ukuran
+  tablet, semuanya lulus (angka sebelum dan sesudah ada di isi PR). Tampilan di layar HP dicek Raditya: aman.
