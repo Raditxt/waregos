@@ -1,6 +1,6 @@
 # 05 — `chore/deps`: upgrade dependensi
 
-Status: ready-for-human
+Status: resolved
 Type: task
 Blocked by: `.scratch/vps-migration/issues/14-cutover.md`
 Jadwal: 2026-12-16
@@ -33,7 +33,7 @@ Setelah tiap langkah:
 - [ ] Langkah 1–4 masing-masing satu commit, validasi di atas lulus setelah tiap commit.
 - [x] `npm audit --omit=dev` sebelum dan sesudah dicatat di Comments (jumlah per tingkat).
 - [x] `next` terpasang >= 16.4.6; `npm run build` menghasilkan semua halaman di `apps/web/out`.
-- [ ] Zod 4 dikerjakan di branch terpisah dengan validasi yang sama, atau dicatat sebagai sisa dengan alasan.
+- [x] Zod 4 dikerjakan di branch terpisah dengan validasi yang sama, atau dicatat sebagai sisa dengan alasan.
 
 ## Comments
 
@@ -63,3 +63,8 @@ Setelah tiap langkah:
   - 2.226 input dibandingkan antara Zod 3 dan 4. Sisa beda: teks pesan bawaan (tetap bahasa Inggris, field tanpa
     pesan sendiri), UUID harus sesuai RFC (semua id dibuat Prisma `uuid()`), datetime wajib memuat detik (web tidak
     mengirim `purchasedAt`), dan bilangan bulat di atas 2^53 − 1 ditolak.
+
+- 2026-12-27 (agent): selesai. PR #66 dan #67 di-merge 26 Des, API dirilis Raditya 27 Des (`10a7adf`), dimajukan dari
+  rencana 12 Jan supaya tidak rilis di tengah pengisian stok. Alur API dengan database lokal dan form edit produk di
+  browser sudah diuji sebelum rilis; rinciannya di `docs/history.md`. Kriteria pertama tidak dicentang: langkah 1–3
+  digabung dalam satu commit, bukan satu commit per langkah.

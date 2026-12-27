@@ -159,3 +159,6 @@ Branch: shared with vps-migration 02 and api-hardening 01/02
   - Timeout koneksi `pg` bawaannya 0 (v6: 5 detik), jadi atur eksplisit. Service `migrate` di
     `deploy/compose.yaml` perlu ikut membawa `prisma.config.ts`.
   - Uji: rehearsal Docker penuh (migrate, seed, API) dan alur transaksi yang memakai advisory lock, sebelum rilis.
+
+- 2026-12-27 (agent): `chore/deps` dan Zod 4 sudah di-merge (PR #66, #67) dan API-nya dirilis 27 Des (`10a7adf`).
+  Rencana Prisma 7 di atas tetap berlaku.

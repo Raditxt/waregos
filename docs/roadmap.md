@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-12-26. Owner: Raditya. Update this file when a stage finishes.
+Last updated: 2026-12-27. Owner: Raditya. Update this file when a stage finishes.
 
 ## Where we are
 
@@ -49,7 +49,7 @@ The PM granted an exception to the 24 Dec freeze: packages (ADR 0009) must be li
 | 13 Dec | Cutover (**done 15 Dec**) | VM-14 |
 | 14 Dec | Starts with **measuring G1-01 on the production build (about 30 min)** (**done 21 Dec: under 1 s, ticket closed**), then **grilling G1-05 (about 1 h)** before any code, then friendlier CRUD + hide QRIS from POS (**QRIS done and released 23 Dec**) | G1-01, G1-05, `.scratch/v1-polish/` 02 |
 | 15 Dec | CSP headers (`apps/web/public/_headers`): Report-Only, check the console, then enforce (**done and live 26 Dec**, PR #64) | `.scratch/v1-polish/` 04 |
-| 16 Dec | `chore/deps` (validated locally: typecheck + build); step 4 (Next) already done 8 Dec | `.scratch/v1-polish/` 05 |
+| 16 Dec | `chore/deps` (**done**: merged 26 Dec, API released 27 Dec); step 4 (Next) already done 8 Dec | `.scratch/v1-polish/` 05 |
 | 17 Dec | Grilling: packaging (box/pcs) → ADR (**done 21 Dec**: ADR 0009, tickets 03–16) | `.scratch/kemasan-harga/` 01 |
 | 18–19 Dec | Build packaging (**moved**: API part 1 on 22 Dec, part 2 on 23 Dec, see the packaging section) | `.scratch/kemasan-harga/` 03–12 |
 | 20 Dec | Grilling: tiered pricing → ADR (**moved to January**) | `.scratch/kemasan-harga/` 02 |
@@ -124,7 +124,7 @@ The PM granted an exception to the 24 Dec freeze: packages (ADR 0009) must be li
 
 Verified 2026-11-02 that nothing in `npm audit --omit=dev` blocks the release.
 
-**Steps 1–3 and 5 built and checked locally on 26 Dec** (branches `chore/deps` and, on top of it, `chore/zod-4`); **merge only after the parallel run, 12 Jan 2027**. High findings that stay: `effect` and `deepmerge-ts` through the Prisma CLI. Decisions and the Prisma 7 plan: `.scratch/api-hardening/issues/03-dependabot-triage.md`.
+**All steps done.** Steps 1–3 and 5 were merged on 26 Dec (PR #66 and #67) and the API with Zod 4 was released on 27 Dec (production API at `10a7adf`), before the opening stock instead of after the parallel run as first planned. High findings that stay: `effect` and `deepmerge-ts` through the Prisma CLI. Decisions and the Prisma 7 plan: `.scratch/api-hardening/issues/03-dependabot-triage.md`.
 
 1. Move `shadcn` to `devDependencies`.
 2. `npm audit fix` without `--force`.
