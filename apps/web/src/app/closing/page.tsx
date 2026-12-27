@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { api } from '@/lib/api'
-import { formatRupiah } from '@/lib/format'
+import { formatRupiah, formatShopTime } from '@/lib/format'
 import { format } from 'date-fns'
 import { id } from 'date-fns/locale'
 import {
@@ -297,7 +297,7 @@ export default function ClosingPage() {
                   {data.lastTransaction.invoiceNumber}
                 </p>
                 <p className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-                  {format(new Date(data.lastTransaction.createdAt), 'HH:mm:ss')} WIB
+                  {formatShopTime(data.lastTransaction.createdAt)} WITA
                 </p>
               </div>
               <p className="text-lg font-bold" style={{ color: 'var(--primary)' }}>
