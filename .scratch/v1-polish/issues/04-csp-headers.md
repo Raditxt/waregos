@@ -58,3 +58,15 @@ merge. Aplikasi tetap jalan kalau skrip itu diblokir, tapi console tidak bersih.
 - Panggilan ke API dari halaman login produksi tembus.
 - Raditya login di produksi dan menyatakan aman. Screenshot console mencakup login dan dashboard: tidak ada
   pelanggaran atau error.
+
+**2026-12-27, uji lokal susulan (`main` di `a46ed75`)**
+
+Cara uji sama seperti 26 Des: build statis dengan header enforce, API dan database sekali pakai di Docker, origin API
+ditukar ke lokal dan `report-uri` ditambahkan hanya di server uji.
+
+- Admin: simpan pembelian (10 pcs, kedaluwarsa, harga jual baru) berhasil.
+- Kasir: checkout tunai dan hutang berhasil, struk tampil. Stok dan transaksi di database cocok.
+- Hasil: tidak ada pelanggaran dari aplikasi. Request terlarang yang sengaja dikirim terblokir dan tercatat.
+- Console menampilkan 404 untuk file prefetch Next (`__next.<halaman>.__PAGE__.txt`), bukan pelanggaran CSP. Build di
+  Windows menaruh file itu di dalam folder. Belum dicek di produksi.
+- Masih belum diuji: tombol Tutup Buku, checkout dengan kemasan, dan scan barcode.
