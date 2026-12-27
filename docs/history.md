@@ -372,3 +372,12 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - Cloudflare Web Analytics was injecting `static.cloudflareinsights.com/beacon.min.js` into the production pages, which breaks `script-src`. It never shows up in a local build. Raditya disabled it for `waregos.com`; to turn it back on, allow that origin in `script-src` first.
 - Tested locally with the enforced header as admin and cashier. In production the header was checked on every page, and the console was clean on login and the dashboard.
 - Rollback: revert `dfe343c` only. The header goes back to Report-Only with the correct API origin.
+
+## 2026-12-27: API with Zod 4 released (D15)
+
+- Production API `10e2de2` → `10a7adf` (PR #66 and #67); the new container started at about 07:35Z. No migration in this release, so `migrate` was not run.
+- Released before the opening stock on 27–28 Dec, not after the parallel run on 12 Jan as first planned, so the API does not change while stock is being entered.
+- Backup before the release: `waregos-20261227-073238Z.dump.age` (50,573 bytes, 117 TOC lines).
+- Tested first on the laptop against Postgres on localhost: 60 API checks (products, packages, opening stock, purchases, sales, debt, cancellation, stock and cost corrections, users, reports) and the product edit form in the browser. Saving only a price, or leaving the minimum stock field empty, keeps the stored `minStock` and `expiryAlertDays`.
+- `/health` from outside: status ok, database connected. Raditya checked by hand on the web that saving a product unchanged keeps both values, and that the cashier sees no cost price.
+- Rollback: `API_IMAGE_TAG` back to `10e2de2`; no restore needed.
