@@ -5,13 +5,33 @@ import {
   startOfMonth,
   endOfMonth,
   shopDateString,
+  isClosableDate,
 } from '@waregos/utils'
 import { logger } from '../../shared/logger'
-import { lineProfit, lineRevenue } from '../../shared/line-totals'
+import { lineProfit, lineRevenue, toSen } from '../../shared/line-totals'
+import { CloseBookInput } from './reports.schema'
 import {
   TransactionForReport,
   TransactionItemForAggregation
 } from '../../shared/prisma-types'
+
+const closingInclude = {
+  user: { select: { name: true } },
+} satisfies Prisma.DailyClosingInclude
+
+type DailyClosingWithUser = Prisma.DailyClosingGetPayload<{ include: typeof closingInclude }>
+
+export class ClosingError extends Error {
+  constructor(
+    message: string,
+    readonly code: 'CLOSING_DATE_NOT_ALLOWED' | 'CASH_CHANGED' | 'CLOSING_NOTE_REQUIRED',
+    // Hanya untuk CASH_CHANGED: kas sistem terbaru
+    readonly expectedCash?: number
+  ) {
+    super(message)
+    this.name = 'ClosingError'
+  }
+}
 
 export class ReportsService {
   constructor(private readonly prisma: PrismaClient) {}
@@ -56,14 +76,13 @@ export class ReportsService {
       select: { invoiceNumber: true, createdAt: true, totalAmount: true },
     })
 
-    // Semua pembayaran hutang dianggap tunai sampai ada kolom metode (ADR 0010).
-    // Tidak masuk omzet: penjualannya sudah dihitung saat nota hutang dibuat.
-    const payments = await this.prisma.debtTransaction.aggregate({
-      where: { createdAt: { gte: from, lte: to }, type: 'PAYMENT' },
-      _count: true,
-      _sum: { amount: true },
+    const { expectedCash, debtPayments } = await this.getExpectedCash(date)
+
+    const closings = await this.prisma.dailyClosing.findMany({
+      where: { closingDate: new Date(shopDateString(date)) },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      include: closingInclude,
     })
-    const debtPayments = { count: payments._count, total: Number(payments._sum.amount ?? 0) }
 
     return {
       date: shopDateString(date),
@@ -72,7 +91,7 @@ export class ReportsService {
       totalRevenue,
       totalProfit,
       totalItems,
-      expectedCash: byMethod.CASH.total + debtPayments.total,
+      expectedCash,
       debtPayments,
       byPaymentMethod: byMethod,
       lastTransaction: lastTransaction ? {
@@ -80,6 +99,74 @@ export class ReportsService {
         createdAt: lastTransaction.createdAt.toISOString(),
         totalAmount: Number(lastTransaction.totalAmount),
       } : null,
+      closings: closings.map((c) => this.formatClosing(c)),
+    }
+  }
+
+  // Menambah satu baris hasil hitung kas, tidak mengunci hari (ADR 0011)
+  async closeBook(input: CloseBookInput, userId: string, now = new Date()) {
+    if (!isClosableDate(input.date, now)) {
+      throw new ClosingError(
+        'Tutup Buku hanya bisa untuk hari ini dan kemarin.',
+        'CLOSING_DATE_NOT_ALLOWED'
+      )
+    }
+
+    const closingDate = new Date(input.date)
+    const { expectedCash } = await this.getExpectedCash(closingDate)
+    if (toSen(input.expectedCash) !== toSen(expectedCash)) {
+      throw new ClosingError(
+        'Kas sistem baru saja berubah. Periksa angka terbaru, lalu tekan Tutup Buku lagi.',
+        'CASH_CHANGED',
+        expectedCash
+      )
+    }
+
+    const notes = input.notes || null
+    if (toSen(input.actualCash) !== toSen(expectedCash) && !notes) {
+      throw new ClosingError(
+        'Catatan wajib diisi karena ada selisih kas.',
+        'CLOSING_NOTE_REQUIRED'
+      )
+    }
+
+    const closing = await this.prisma.dailyClosing.create({
+      data: { closingDate, expectedCash, actualCash: input.actualCash, notes, userId, createdAt: now },
+      include: closingInclude,
+    })
+    return this.formatClosing(closing)
+  }
+
+  // Satu-satunya rumus kas sistem, dipakai GET dan POST closing.
+  // Semua pembayaran hutang dianggap tunai sampai ada kolom metode (ADR 0010).
+  // Tidak masuk omzet: penjualannya sudah dihitung saat nota hutang dibuat.
+  private async getExpectedCash(date: Date) {
+    const createdAt = { gte: startOfDay(date), lte: endOfDay(date) }
+    const sales = await this.prisma.transaction.aggregate({
+      where: { createdAt, status: 'COMPLETED', paymentMethod: 'CASH' },
+      _sum: { totalAmount: true },
+    })
+    const payments = await this.prisma.debtTransaction.aggregate({
+      where: { createdAt, type: 'PAYMENT' },
+      _count: true,
+      _sum: { amount: true },
+    })
+    const paymentsSen = toSen(payments._sum.amount ?? 0)
+    return {
+      expectedCash: (toSen(sales._sum.totalAmount ?? 0) + paymentsSen) / 100,
+      debtPayments: { count: payments._count, total: paymentsSen / 100 },
+    }
+  }
+
+  private formatClosing(closing: DailyClosingWithUser) {
+    return {
+      id: closing.id,
+      expectedCash: Number(closing.expectedCash),
+      actualCash: Number(closing.actualCash),
+      difference: (toSen(closing.actualCash) - toSen(closing.expectedCash)) / 100,
+      notes: closing.notes,
+      userName: closing.user.name,
+      createdAt: closing.createdAt.toISOString(),
     }
   }
 
