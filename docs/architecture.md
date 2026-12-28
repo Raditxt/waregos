@@ -55,7 +55,7 @@ Response envelope (`shared/response.ts`):
 |---|---|
 | Success | `{ success: true, data, message? }` |
 | Paginated | `{ success: true, data, meta }` |
-| Error | `{ success: false, error: CODE, message }` (`PRICE_CHANGED` adds `changes`) |
+| Error | `{ success: false, error: CODE, message }` (`PRICE_CHANGED` adds `changes`, `CASH_CHANGED` adds `expectedCash`) |
 
 Services throw a module error class (`StockError`, `PurchaseError`, ...), which the route maps to a 400 with a specific code. Anything else goes to `shared/error-handler.ts`. The web shows the backend `message` first, then falls back to its own error-code map in `lib/api.ts`, so every new error code needs a good Indonesian `message`.
 
