@@ -39,6 +39,7 @@ const ACTION_BADGE_CLASS: Record<string, string> = {
   CREATE_USER: 'badge-success',
   UPDATE_USER: 'badge-info',
   ADJUST_STOCK: 'badge-warning',
+  CLOSE_BOOK: 'badge-success',
 }
 
 const inputStyle: React.CSSProperties = {
