@@ -494,6 +494,9 @@ export default function DebtsPage() {
                   className="w-full px-3 py-2.5 rounded-xl text-sm outline-none"
                   style={{ background: 'var(--muted)', border: '1px solid var(--border)', color: 'var(--foreground)' }}
                 />
+                <p className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
+                  Dihitung sebagai uang tunai di Closing. Kalau lewat transfer, tulis &apos;transfer&apos; di catatan.
+                </p>
               </div>
             </div>
             <div className="flex gap-3 px-5 py-4" style={{ borderTop: '1px solid var(--border)' }}>

@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { api } from '@/lib/api'
 import { formatRupiah, formatShopTime } from '@/lib/format'
+import { cashRows } from '@/lib/closing-cash'
 import { format } from 'date-fns'
 import { id } from 'date-fns/locale'
 import {
@@ -25,6 +26,7 @@ interface ClosingData {
     DEBT: { count: number; total: number }
     TRANSFER: { count: number; total: number }
   }
+  debtPayments?: { count: number; total: number }
   lastTransaction: {
     invoiceNumber: string
     createdAt: string
@@ -214,6 +216,13 @@ export default function ClosingPage() {
                   Rekonsiliasi Kas Tunai
                 </p>
               </div>
+
+              {cashRows(data).map(({ label, total }) => (
+                <div key={label} className="flex justify-between items-center py-1.5">
+                  <span className="text-sm" style={{ color: 'var(--muted-foreground)' }}>{label}</span>
+                  <span className="text-sm" style={{ color: 'var(--foreground)' }}>{formatRupiah(total)}</span>
+                </div>
+              ))}
 
               <div
                 className="flex justify-between items-center py-2.5 mb-3"
