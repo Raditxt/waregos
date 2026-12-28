@@ -140,3 +140,4 @@ Kalau belum lulus sampai pagi 30 Des, web yang memanggil `POST` jangan di-merge.
 ## Comments
 
 - 2026-12-28: keputusan diambil Raditya lewat sesi grilling. Belum ada kode.
+- 2026-12-28: dibangun di `feat/tutup-buku-api` (migrasi, API, ADR) dan `feat/tutup-buku` (web, panduan). Belum di-merge atau dirilis.
