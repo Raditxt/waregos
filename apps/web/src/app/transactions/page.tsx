@@ -135,7 +135,8 @@ export default function TransactionsPage() {
           <input
             type="date"
             value={selectedDate}
-            max={today}
+            // Kosong saat memuat supaya max dari tanggal build di HTML statis tidak tersisa (lihat Closing)
+            max={loading ? undefined : today}
             disabled={cancelling}
             // Tanggal kosong akan memuat nota dari semua tanggal
             onChange={(e) => { if (e.target.value) setSelectedDate(e.target.value) }}
