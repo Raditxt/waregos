@@ -1,6 +1,6 @@
 # 11. Tutup Buku stores an append-only cash count and does not lock the day
 
-Status: accepted (2026-12-28). Decided by Raditya. Built 2026-12-28, not released yet.
+Status: accepted (2026-12-28). Decided by Raditya. Built and released 2026-12-28.
 
 ## Context
 

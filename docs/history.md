@@ -381,3 +381,13 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - Tested first on the laptop against Postgres on localhost: 60 API checks (products, packages, opening stock, purchases, sales, debt, cancellation, stock and cost corrections, users, reports) and the product edit form in the browser. Saving only a price, or leaving the minimum stock field empty, keeps the stored `minStock` and `expiryAlertDays`.
 - `/health` from outside: status ok, database connected. Raditya checked by hand on the web that saving a product unchanged keeps both values, and that the cashier sees no cost price.
 - Rollback: `API_IMAGE_TAG` back to `10e2de2`; no restore needed.
+
+## 2026-12-28: Debt repayments in the closing cash and saved Tutup Buku released
+
+- Production API `10a7adf` → `6bf70e1` (PR #76); the new container started at about 09:18Z. Migration `20261228120000_add_daily_closings` applied (one new table, existing tables unchanged). The web followed (PR #77, `main` at `c1f78d9`).
+- Expected cash is now cash sales plus debt repayments (ADR 0010). **Tutup Buku** saves the count to the append-only table `daily_closings` and does not lock the day (ADR 0011, v1-polish 08).
+- Found in review and fixed before the release: a closing page left open past midnight WITA now asks which date was counted instead of saving to the old one, and the date limit on Closing, Daftar Nota, Laporan and Audit Log no longer sticks to the build date.
+- Backup before the release: `waregos-20261228-091327Z.dump.age`, present in R2.
+- Raditya checked in production: `/health` ok, `GET /reports/closing` returns `debtPayments` and `closings`, and the new Closing page is shown. **Saving a count has not been tried in production yet**; it is part of the final test on 30 Dec.
+- Postponed findings are v1-polish 09–13. The most important is 09: a debt repayment sent again after a dropped connection can be recorded twice.
+- Rollback: revert the web first, then set `API_IMAGE_TAG` back to `10a7adf`. The new table can stay; no restore needed.
