@@ -58,14 +58,18 @@ A cashier stays signed in for up to 7 days, an admin for up to 12 hours. On a sh
 
 1. Open **Hutang** and select the customer to see their history and balance.
 2. Press **Catat Pembayaran**, enter the amount under **JUMLAH BAYAR**, then confirm with **Catat Pembayaran**.
-3. **Write cash repayments down for closing time.** The Closing page does not include them.
+3. For a repayment by transfer, write "transfer" under **CATATAN (OPSIONAL)** before confirming. Also write the customer's name and the amount in the closing notebook.
+
+Closing counts every repayment as cash, including transfers.
 
 A repayment cannot exceed the outstanding debt. Use **Catat Hutang** only for debt that did not come from a POS sale. A credit sale in the POS is recorded automatically, and entering it again would double the debt.
+
+**If a repayment was entered incorrectly,** it cannot be cancelled. Entering the same amount in **Catat Hutang** restores the customer's debt, but it does not lower the cash in **Closing**. The cash will look short by the wrong amount that day, so write the reason in the closing notebook.
 
 ### Daily closing
 
 1. Open **Closing** and check that the date is correct.
-2. Count the cash in the drawer. Subtract the change you started the day with and any cash debt repayments, and add back any cash taken out during the day.
+2. Count the cash in the drawer. Subtract the change you started the day with, and add back any cash taken out during the day. Do not subtract debt repayments: **Kas tunai dari sistem** already includes them, shown as **Bayar hutang**.
 3. Enter the result under **KAS AKTUAL (HITUNG FISIK)** and read the comparison:
 
    | Result | Meaning |
@@ -75,6 +79,8 @@ A repayment cannot exceed the outstanding debt. Use **Catat Hutang** only for de
    | **Kas kurang** | There is less cash than recorded |
 
 4. **Write the counted cash and the difference in the closing notebook.** The application does not store them, and **Tutup Buku** only shows a confirmation on screen.
+
+**If the result is Kas kurang, check for transfers first.** A repayment by transfer is counted as cash but is not in the drawer, so the cash looks short by exactly that amount. Add up the transfers in the closing notebook for that day. To check a note, open **Hutang** and select the customer. Customers who have paid in full are no longer listed there, so for them use the notebook.
 
 ### Messages you may see
 

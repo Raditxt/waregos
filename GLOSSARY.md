@@ -52,7 +52,7 @@ Domain terms used in Waregos. The UI and API messages use the Indonesian term; c
 
 **Hutang / Customer debt** (`DebtTransaction`). An append-only ledger per customer, keyed by the normalized, case-insensitive name. Entry types: `DEBT` (+), `PAYMENT` (−), `CANCEL` (−, reversing entry). The balance is their signed sum. Avoid "edit debt".
 
-**Closing harian / Daily closing.** End-of-day summary per payment method, used to match physical cash against the system. Days follow shop time (WITA, UTC+8).
+**Closing harian / Daily closing.** End-of-day summary per payment method, used to match physical cash against the system. The expected cash is `CASH` sales plus debt repayments (`PAYMENT`, all counted as cash, ADR 0010). Days follow shop time (WITA, UTC+8).
 
 ## Operations
 
