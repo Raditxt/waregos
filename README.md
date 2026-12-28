@@ -35,7 +35,7 @@ Waregos replaces the paper notebook and warns about expiring goods and dead stoc
 - **Stock and cost corrections** that leave the original purchase records untouched.
 - **Alerts** for low stock, near-expiry goods and dead stock.
 - **Customer debt** linked to the point of sale.
-- **Daily closing** to compare the cash drawer with recorded sales.
+- **Daily closing** to compare the cash drawer with recorded cash sales and debt repayments.
 - **Reports** on sales, profit and stock movements, plus an audit log.
 - **Two roles**, Admin and Cashier. Cashiers never see purchase prices or profit per product.
 - **Responsive interface** for phones and laptops, with light and dark themes.

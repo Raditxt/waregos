@@ -64,7 +64,7 @@ Closing counts every repayment as cash, including transfers.
 
 A repayment cannot exceed the outstanding debt. Use **Catat Hutang** only for debt that did not come from a POS sale. A credit sale in the POS is recorded automatically, and entering it again would double the debt.
 
-**If a repayment was entered incorrectly,** it cannot be cancelled. Entering the same amount in **Catat Hutang** restores the customer's debt, but it does not lower the cash in **Closing**. The cash will look short by the wrong amount that day, so write the reason in the closing notebook.
+**If a repayment was entered incorrectly,** it cannot be cancelled. Write down the customer, the time, the wrong amount and the correct amount, and tell the admin **the same day**, before closing. Do not correct it yourself. The admin follows [Correcting a debt repayment](#correcting-a-debt-repayment).
 
 ### Daily closing
 
@@ -157,6 +157,16 @@ The goods return to stock. A cancelled cash sale lowers the expected cash in **C
 | Credit (**Hutang**), any date | Yes. The sales figures of that date change too. It is refused when the customer's remaining debt is smaller than the sale |
 
 If the connection drops while cancelling, check the status in the list before trying again. Do not use a stock correction as a substitute: it fixes the stock but leaves the sales figures and any customer debt wrong.
+
+### Correcting a debt repayment
+
+A repayment cannot be cancelled yet, so this is the only case where a balancing entry is allowed. Do it the same day, before closing.
+
+1. Open **Hutang** and press **Catat Hutang**. Enter the same customer name as on the repayment and the full wrong amount, and write the reason in the note. This restores the customer's debt.
+2. If the customer did pay, enter the correct amount again with **Catat Pembayaran**.
+3. Write the cash difference and the reason in the closing notebook. **Catat Hutang** does not lower the cash in **Closing**, so the cash looks short by the full wrong amount.
+
+Example: Rp 50.000 was entered, but the customer paid Rp 30.000. Enter a debt of Rp 50.000, then a repayment of Rp 30.000. Closing counts Rp 80.000 in repayments while the drawer holds Rp 30.000, so the cash is short by Rp 50.000.
 
 ### Reviewing the business
 
