@@ -26,6 +26,12 @@ export function endOfDay(date: Date): Date {
   return new Date(startOfDay(date).getTime() + DAY_MS - 1)
 }
 
+// Tanggal yang boleh ditutup lewat Tutup Buku: hari ini dan kemarin (ADR 0011).
+// Dipakai API untuk menolak dan web untuk menyembunyikan form.
+export function isClosableDate(date: string, now: Date): boolean {
+  return date === shopDateString(now) || date === shopDateString(new Date(now.getTime() - DAY_MS))
+}
+
 export function startOfMonth(date: Date): Date {
   const { y, m } = shopParts(date)
   return new Date(Date.UTC(y, m - 1, 1) - SHOP_UTC_OFFSET_MS)
