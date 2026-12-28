@@ -5,6 +5,7 @@ import {
   cashRows,
   closeBookBlocker,
   formatCashInput,
+  hasDayChanged,
   readCashCount,
   type DailyClosing,
 } from './closing-cash'
@@ -106,5 +107,18 @@ assert.equal(blocker('1.000.000.001', 0, 'catatan'), 'Kas aktual maksimal Rp1.00
 
 // 20: perangkat WIB jam 23.30 tanggal 28 membuka Closing tanggal 29
 assert.equal(shopDateString(new Date('2026-12-28T23:30:00+07:00')), '2026-12-29')
+
+// Tab dibuka 28 Des lalu dibiarkan sampai lewat 00.00 WITA
+const opened = { date: '2026-12-28', checkedOn: '2026-12-28' }
+assert.equal(hasDayChanged(opened, new Date('2026-12-28T23:59:59+08:00')), false)
+assert.equal(hasDayChanged(opened, new Date('2026-12-29T00:00:00+08:00')), true)
+assert.equal(hasDayChanged(opened, new Date('2026-12-31T09:00:00+08:00')), true)
+// Sudah memilih tetap menutup 28 Des: tidak ditanya lagi hari itu
+const stayed = { date: '2026-12-28', checkedOn: '2026-12-29' }
+assert.equal(hasDayChanged(stayed, new Date('2026-12-29T08:00:00+08:00')), false)
+// Kemarin yang dipilih sendiri tidak diganggu, juga setelah tengah malam
+const picked = { date: '2026-12-27', checkedOn: '2026-12-28' }
+assert.equal(hasDayChanged(picked, new Date('2026-12-28T21:00:00+08:00')), false)
+assert.equal(hasDayChanged(picked, new Date('2026-12-29T00:15:00+08:00')), false)
 
 console.log('closing-cash: semua tes lulus')

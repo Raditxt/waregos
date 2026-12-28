@@ -1,4 +1,4 @@
-import { isClosableDate } from '@waregos/utils'
+import { isClosableDate, shopDateString } from '@waregos/utils'
 import { formatNumber } from './format'
 
 export interface DailyClosing {
@@ -56,6 +56,13 @@ export function readCashCount(input: string, expectedCash: number): CashCount | 
   if (!digits) return null
   const actualCash = isNegative(input) ? -Number(digits) : Number(digits)
   return { actualCash, difference: subtract(actualCash, expectedCash) }
+}
+
+// Benar kalau tanggal yang tampil adalah "hari ini" saat dipilih, tapi hari (WITA) sudah berganti.
+// checkedOn = hari toko saat tanggal itu terakhir dipilih. Tanggal lampau yang sengaja dipilih
+// selalu beda dari checkedOn, jadi tidak pernah dipertanyakan.
+export function hasDayChanged(view: { date: string; checkedOn: string }, now: Date): boolean {
+  return view.date === view.checkedOn && shopDateString(now) !== view.checkedOn
 }
 
 // Alasan tombol Tutup Buku mati, atau null kalau boleh ditekan

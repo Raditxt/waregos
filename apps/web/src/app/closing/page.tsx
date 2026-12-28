@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useReducer, useRef, useState, useCallback } from 'react'
 import { AxiosError } from 'axios'
 import { toast } from 'sonner'
 import { isClosableDate, shopDateString } from '@waregos/utils'
@@ -11,11 +11,13 @@ import {
   cashRows,
   closeBookBlocker,
   formatCashInput,
+  hasDayChanged,
   readCashCount,
   MAX_CLOSING_NOTE,
   type ClosingCash,
 } from '@/lib/closing-cash'
 import { ClosingHistory, formatDifference } from './closing-history'
+import { DayChangedModal } from './day-changed-modal'
 import { format } from 'date-fns'
 import { id } from 'date-fns/locale'
 import {
@@ -48,6 +50,9 @@ export default function ClosingPage() {
   const now = new Date()
   const today = shopDateString(now)
   const [selectedDate, setSelectedDate] = useState(today)
+  // Hari toko saat selectedDate terakhir dipilih, lihat hasDayChanged
+  const [checkedOn, setCheckedOn] = useState(today)
+  const [, recheckDay] = useReducer((n: number) => n + 1, 0)
   const [data, setData] = useState<ClosingData | null>(null)
   const [loading, setLoading] = useState(true)
   const [actualCash, setActualCash] = useState('')
@@ -77,11 +82,35 @@ export default function ClosingPage() {
     run()
   }, [selectedDate, loadClosing])
 
+  // Jam hanya dibaca saat render, jadi render ulang begitu tab aktif lagi
+  useEffect(() => {
+    document.addEventListener('visibilitychange', recheckDay)
+    window.addEventListener('focus', recheckDay)
+    return () => {
+      document.removeEventListener('visibilitychange', recheckDay)
+      window.removeEventListener('focus', recheckDay)
+    }
+  }, [])
+
+  const dayChanged = !saving && hasDayChanged({ date: selectedDate, checkedOn }, now)
+
   const changeDate = (date: string) => {
     if (!date) return
     setActualCash('')
     setNotes('')
     setSelectedDate(date)
+    setCheckedOn(today)
+  }
+
+  // Dua pilihan di DayChangedModal. Isian sengaja tidak dikosongkan.
+  const moveToToday = () => {
+    setSelectedDate(today)
+    setCheckedOn(today)
+  }
+  const stayOnDate = () => {
+    setCheckedOn(today)
+    setLoading(true)
+    loadClosing(selectedDate)
   }
 
   const count = data ? readCashCount(actualCash, data.expectedCash) : null
@@ -93,6 +122,11 @@ export default function ClosingPage() {
 
   const closeBook = async () => {
     if (!data || !count || blocker || saving) return
+    // Halaman bisa dibiarkan terbuka lewat tengah malam tanpa render ulang
+    if (hasDayChanged({ date: selectedDate, checkedOn }, new Date())) {
+      recheckDay()
+      return
+    }
     setSaving(true)
     try {
       await api.post('/reports/closing', {
@@ -159,7 +193,8 @@ export default function ClosingPage() {
   ]
 
   return (
-    <div className="space-y-6">
+    <>
+    <div inert={dayChanged} className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold" style={{ color: 'var(--foreground)' }}>
@@ -324,7 +359,7 @@ export default function ClosingPage() {
                     />
                   </div>
                   <p id="actual-cash-hint" className="text-xs" style={{ color: 'var(--muted-foreground)' }}>
-                    Hitung uang di laci, kurangi modal awal. Uang yang diambil dari laci hari ini ditambahkan lagi.
+                    Hitung uang di laci, kurangi uang awal laci. Uang yang diambil dari laci hari ini ditambahkan lagi.
                   </p>
                 </div>
               ) : (
@@ -500,5 +535,16 @@ export default function ClosingPage() {
         </div>
       )}
     </div>
+
+    {dayChanged && (
+      <DayChangedModal
+        date={selectedDate}
+        today={today}
+        closable={isClosableDate(selectedDate, now)}
+        onStay={stayOnDate}
+        onMoveToToday={moveToToday}
+      />
+    )}
+    </>
   )
 }
