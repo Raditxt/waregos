@@ -43,12 +43,12 @@ Keep serving customers. Record every sale, one line per product:
 | | | | | | | | | ☐ |
 | | | | | | | | | ☐ |
 
-Also write down any debt repayments received.
+Also write down any debt repayments received: the time, the customer, the amount, and whether it was cash or transfer.
 
 ## 4. When Waregos works again
 
 1. Enter each paper sale in **Kasir / POS** and tick **Entered** straight away, so nothing is entered twice.
-2. Enter debt repayments in **Hutang**.
+2. Enter debt repayments in **Hutang**. For a transfer, write "transfer" in the note and copy the customer's name and the amount into the closing notebook.
 3. Do this **before the daily closing, on the same day**. A sale is recorded at the time it is entered, so a late entry appears in the next day's figures.
 4. Keep the paper until the closing has been checked.
 
@@ -61,10 +61,11 @@ Also write down any debt repayments received.
 | The phone or laptop is broken | Sign in at **https://app.waregos.com** on another device. Saved data is not stored on the broken device |
 | The phone or laptop is lost or stolen | Call the admin immediately. The admin resets the password in **Users**, which signs out every device |
 | A sale was entered incorrectly | For a cash sale, give the money back. Write down the invoice number, the time and what went wrong, and tell the admin **the same day**, before closing. Do not enter a second sale to balance it out |
+| A debt repayment was entered incorrectly | Write down the customer, the time, the wrong amount and the correct amount, and tell the admin **the same day**, before closing. Do not correct it yourself |
 
 ## For the admin
 
 1. Open `https://api.waregos.com/health`. A normal response reports the status as ok and the database as connected.
 2. Check the UptimeRobot and healthchecks.io alerts to see which part has failed.
 3. For server operations and rollback, follow [`deploy/README.md`](deploy/README.md). To test a backup, follow [`docs/restore-drill.md`](docs/restore-drill.md).
-4. Do not correct production data with offsetting entries. Note what happened and when, then investigate.
+4. Do not correct production data with offsetting entries. Note what happened and when, then investigate. The only exception is a debt repayment entered incorrectly, because it cannot be cancelled yet: follow [Correcting a debt repayment](USER_GUIDE.md#correcting-a-debt-repayment).

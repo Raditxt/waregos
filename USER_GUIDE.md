@@ -16,7 +16,7 @@ If the application or the internet is down, use the [Emergency Guide](EMERGENCY_
 | **Dashboard** | Today's figures and product warnings | Yes | Yes |
 | **Kasir / POS** | Sell goods | Yes | Yes |
 | **Produk** | Look up prices and stock | View only | Yes |
-| **Closing** | Compare the cash drawer with the system | Yes | Yes |
+| **Closing** | Compare the cash drawer with the system and save the count | Yes | Yes |
 | **Hutang** | Customer debt and repayments | Yes | Yes |
 | **Pembelian** | Record incoming goods and opening stock | No | Yes |
 | **Daftar Nota** | See the sales of a day and cancel a wrong one | No | Yes |
@@ -58,14 +58,18 @@ A cashier stays signed in for up to 7 days, an admin for up to 12 hours. On a sh
 
 1. Open **Hutang** and select the customer to see their history and balance.
 2. Press **Catat Pembayaran**, enter the amount under **JUMLAH BAYAR**, then confirm with **Catat Pembayaran**.
-3. **Write cash repayments down for closing time.** The Closing page does not include them.
+3. For a repayment by transfer, write "transfer" under **CATATAN (OPSIONAL)** before confirming. Also write the customer's name and the amount in the closing notebook.
+
+Closing counts every repayment as cash, including transfers.
 
 A repayment cannot exceed the outstanding debt. Use **Catat Hutang** only for debt that did not come from a POS sale. A credit sale in the POS is recorded automatically, and entering it again would double the debt.
 
+**If a repayment was entered incorrectly,** it cannot be cancelled. Write down the customer, the time, the wrong amount and the correct amount, and tell the admin **the same day**, before closing. Do not correct it yourself. The admin follows [Correcting a debt repayment](#correcting-a-debt-repayment).
+
 ### Daily closing
 
-1. Open **Closing** and check that the date is correct.
-2. Count the cash in the drawer. Subtract the change you started the day with and any cash debt repayments, and add back any cash taken out during the day.
+1. Open **Closing** and check that the date is correct. Only today and yesterday can be closed; older dates can only be viewed.
+2. Count the cash in the drawer. Subtract the change you started the day with (**uang awal laci**), and add back any cash taken out during the day. Do not subtract debt repayments: **Kas tunai dari sistem** already includes them, shown as **Bayar hutang**.
 3. Enter the result under **KAS AKTUAL (HITUNG FISIK)** and read the comparison:
 
    | Result | Meaning |
@@ -74,7 +78,31 @@ A repayment cannot exceed the outstanding debt. Use **Catat Hutang** only for de
    | **Kas lebih** | There is more cash than recorded |
    | **Kas kurang** | There is less cash than recorded |
 
-4. **Write the counted cash and the difference in the closing notebook.** The application does not store them, and **Tutup Buku** only shows a confirmation on screen.
+4. If there is a difference, write the reason under **CATATAN**. It is required for **Kas lebih** and **Kas kurang**, and optional when the cash matches.
+5. Press **Tutup Buku** once. The count is saved when it appears under **Hasil Tutup Buku** with your name and the time.
+
+**Example.** The day started with Rp 200.000 in change, **Kas tunai dari sistem** shows Rp 500.000, and Rp 50.000 was taken out of the drawer during the day. The drawer now holds Rp 650.000:
+
+| Step | Amount |
+|---|---:|
+| Cash in the drawer | Rp 650.000 |
+| Minus the starting change (**uang awal laci**) | − Rp 200.000 |
+| Plus the cash taken out today | + Rp 50.000 |
+| **Enter under KAS AKTUAL** | **Rp 500.000** |
+
+Rp 500.000 equals the system, so the result is **Kas sesuai!**
+
+**If the drawer holds less than the starting change,** even after adding back the cash taken out, enter **0** under **KAS AKTUAL** and write the shortage under **CATATAN**. Example: the day started with Rp 200.000 and the drawer holds Rp 150.000. Enter 0 and write "laci kurang 50.000 dari uang awal". Write the note even if the screen shows **Kas sesuai!**, because the shortage is not visible anywhere else.
+
+**If the page stays open past midnight (WITA),** the screen shows **Hari sudah berganti** and asks which date you counted: **Tutup tanggal kemarin** or **Pindah ke hari ini**. Nothing is saved yet and what you typed stays. Check the figures, then press **Tutup Buku**. A past date you chose yourself is never changed.
+
+**Closing does not lock the day.** Sales, debt repayments and cancellations are still possible afterwards. If one of them changes the expected cash, the screen shows **Kas sistem berubah** with the amount. Count again and press **Tutup Buku** again: the newest result is the valid one (**Berlaku**), and the earlier ones stay in the list. A saved result cannot be edited or deleted.
+
+**If the cash changes while you are counting,** nothing is saved and the new figure appears. What you typed stays on the screen. Check the difference again, then press **Tutup Buku**.
+
+**If the connection drops while saving,** check **Hasil Tutup Buku** before pressing the button again. A double entry does no harm.
+
+**If the result is Kas kurang, check for transfers first.** A repayment by transfer is counted as cash but is not in the drawer, so the cash looks short by exactly that amount. Add up the transfers in the closing notebook for that day. To check a note, open **Hutang** and select the customer. Customers who have paid in full are no longer listed there, so for them use the notebook.
 
 ### Messages you may see
 
@@ -136,7 +164,7 @@ Lost goods and count corrections require a note. A cost correction applies only 
 
 ### Cancelling a sale
 
-Do this in the evening, **before** counting the cash in **Closing**.
+Do this in the evening, **before** counting the cash in **Closing**. If the day was already closed, count again and press **Tutup Buku** again afterwards.
 
 1. Open **Daftar Nota**. It shows today's sales; choose another date if needed. All times are WITA.
 2. Find the invoice number the cashier wrote down and press **Batalkan**.
@@ -147,10 +175,20 @@ The goods return to stock. A cancelled cash sale lowers the expected cash in **C
 | Sale | Can it be cancelled here? |
 |---|---|
 | Cash, today | Yes |
-| Cash, before today | No. That day's cash is already counted. Give the invoice number to Raditya |
+| Cash, before today | No. It would change the expected cash of a day that was already counted. Give the invoice number to Raditya |
 | Credit (**Hutang**), any date | Yes. The sales figures of that date change too. It is refused when the customer's remaining debt is smaller than the sale |
 
 If the connection drops while cancelling, check the status in the list before trying again. Do not use a stock correction as a substitute: it fixes the stock but leaves the sales figures and any customer debt wrong.
+
+### Correcting a debt repayment
+
+A repayment cannot be cancelled yet, so this is the only case where a balancing entry is allowed. Do it the same day, before closing.
+
+1. Open **Hutang** and press **Catat Hutang**. Enter the same customer name as on the repayment and the full wrong amount, and write the reason in the note. This restores the customer's debt.
+2. If the customer did pay, enter the correct amount again with **Catat Pembayaran**.
+3. At closing, write the reason under **CATATAN**. **Catat Hutang** does not lower the cash in **Closing**, so the cash looks short by the full wrong amount and the note is required.
+
+Example: Rp 50.000 was entered, but the customer paid Rp 30.000. Enter a debt of Rp 50.000, then a repayment of Rp 30.000. Closing counts Rp 80.000 in repayments while the drawer holds Rp 30.000, so the cash is short by Rp 50.000.
 
 ### Reviewing the business
 

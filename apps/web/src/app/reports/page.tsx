@@ -88,7 +88,7 @@ export default function ReportsPage() {
 
   const [dailyDate, setDailyDate] = useState(today)
   const [daily, setDaily] = useState<DailySummary | null>(null)
-  const [loadingDaily, setLoadingDaily] = useState(false)
+  const [loadingDaily, setLoadingDaily] = useState(true)
 
   const [monthly, setMonthly] = useState<MonthlyReport | null>(null)
   const [loadingMonthly, setLoadingMonthly] = useState(false)
@@ -235,7 +235,8 @@ export default function ReportsPage() {
             <input
               type="date"
               value={dailyDate}
-              max={today}
+              // Kosong saat memuat supaya max dari tanggal build di HTML statis tidak tersisa (lihat Closing)
+              max={loadingDaily ? undefined : today}
               onChange={(e) => {
                 setDailyDate(e.target.value)
                 fetchDaily(e.target.value)

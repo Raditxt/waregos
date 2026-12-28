@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 2026-12-27. Owner: Raditya. Update this file when a stage finishes.
+Last updated: 2026-12-28. Owner: Raditya. Update this file when a stage finishes.
 
 ## Where we are
 
@@ -60,7 +60,7 @@ The PM granted an exception to the 24 Dec freeze: packages (ADR 0009) must be li
 | 25 Dec | Demo on Render + Neon (**moved to January**) | `.scratch/jualan/` 02 |
 | 26 Dec | Cashier account for Ibu + user guide (**guides written 26 Dec**: `USER_GUIDE.md`, `EMERGENCY_GUIDE.md`; Raditya trains Ibu in person; production account created; still open: confirm login on Ibu's device, print the emergency guide) | — |
 | 27 Dec | Cancel a sale from the web (admin only; the API already supports it) (**done, merged and live 27 Dec**, PR #72) · closing time label WIB → WITA (**done, merged 27 Dec**, PR #74) | `.scratch/v1-polish/` 07 |
-| 28 Dec | Cash debt payments counted in the closing cash · Tutup Buku saves the cash count · API release before the web merge | — |
+| 28 Dec | Cash debt payments counted in the closing cash (**built 28 Dec**, ADR 0010; not merged or released yet) · Tutup Buku saves the cash count (**built 28 Dec**, ADR 0011; not merged or released yet) · API release before the web merge | `.scratch/v1-polish/` 08 |
 | 29 Dec | Web 09: purchase and opening stock per package · backup, Ubuntu updates, server restart | `.scratch/kemasan-harga/` 09 |
 | 30 Dec | "Server unreachable" message with retry, POS cart kept · CSP check in production · final test of all features · **v1.0.0 + FEATURE FREEZE** | `.scratch/v1-polish/` 01 (part) |
 | 31 Dec | Enter packages with Ibu, count physical stock, opening stock (Saldo Awal, per package or base unit); best sellers first | `.scratch/kemasan-harga/` 14 |
@@ -143,7 +143,7 @@ Never run `npm audit fix --force`.
 
 ## After v1
 
-1. Midtrans dynamic QRIS (out of v1 since 2026-12-02).
+1. Midtrans dynamic QRIS (out of v1 since 2026-12-02). Includes a payment method column for debt repayments, with old rows filled as `CASH` (ADR 0010).
 2. Public repo license.
 3. Business plan (selling Waregos as a service); case study on the product website after the parallel run.
 
