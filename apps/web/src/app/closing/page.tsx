@@ -176,7 +176,9 @@ export default function ClosingPage() {
           <input
             type="date"
             value={selectedDate}
-            max={today}
+            // HTML statis membawa tanggal build dan React tidak memperbaikinya saat hydration,
+            // jadi max baru dipasang setelah data dimuat
+            max={loading ? undefined : today}
             disabled={saving}
             aria-label="Tanggal closing"
             onChange={(e) => changeDate(e.target.value)}
