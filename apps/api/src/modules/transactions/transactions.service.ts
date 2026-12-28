@@ -301,8 +301,8 @@ export class TransactionsService {
   }
 
   // ─── CANCEL TRANSACTION ─────────────────────────────────────
-  async cancel(id: string, userId: string) {
-    await this.prisma.$transaction(async (tx) => {
+  async cancel(id: string, userId: string): Promise<{ invoiceNumber: string }> {
+    return this.prisma.$transaction(async (tx) => {
       // Compare-and-set: hanya satu pembatalan yang bisa menang
       const res = await tx.transaction.updateMany({
         where: { id, status: 'COMPLETED' },
@@ -312,6 +312,11 @@ export class TransactionsService {
         const exists = await tx.transaction.findUnique({ where: { id }, select: { id: true } });
         throw new Error(exists ? 'Transaksi tidak bisa dibatalkan' : 'Transaksi tidak ditemukan');
       }
+
+      const { invoiceNumber } = await tx.transaction.findUniqueOrThrow({
+        where: { id },
+        select: { invoiceNumber: true },
+      });
 
       // Transaksi hutang: tambahkan entri pembalik (catatan lama tidak dihapus)
       const debt = await tx.debtTransaction.findFirst({
@@ -329,14 +334,13 @@ export class TransactionsService {
           );
         }
 
-        const trx = await tx.transaction.findUnique({ where: { id }, select: { invoiceNumber: true } });
         await tx.debtTransaction.create({
           data: {
             customerName: debt.customerName,
             transactionId: id,
             type: 'CANCEL',
             amount: debt.amount,
-            notes: `Pembatalan transaksi ${trx?.invoiceNumber ?? id}`,
+            notes: `Pembatalan transaksi ${invoiceNumber}`,
             createdBy: userId,
           },
         });
@@ -363,6 +367,8 @@ export class TransactionsService {
         });
       }
       await tx.stockMovement.createMany({ data: movements });
+
+      return { invoiceNumber };
     }, TX_OPTIONS);
   }
 
