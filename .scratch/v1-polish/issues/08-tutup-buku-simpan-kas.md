@@ -1,6 +1,6 @@
 # 08 — Tutup Buku menyimpan hasil hitung kas
 
-Status: ready-for-human
+Status: resolved
 Type: feature
 Blocked by: None (dibangun di atas `feat/closing-bayar-hutang-api` dan `feat/closing-bayar-hutang`)
 Jadwal: 2026-12-28, harus live sebelum uji akhir Rabu 2026-12-30
@@ -142,3 +142,6 @@ Kalau belum lulus sampai pagi 30 Des, web yang memanggil `POST` jangan di-merge.
 - 2026-12-28: keputusan diambil Raditya lewat sesi grilling. Belum ada kode.
 - 2026-12-28: dibangun di `feat/tutup-buku-api` (migrasi, API, ADR) dan `feat/tutup-buku` (web, panduan). Belum di-merge atau dirilis.
 - 2026-12-28: ditambah di `feat/tutup-buku`: pilihan tanggal saat hari berganti, dan istilah "uang awal laci". Temuan review yang ditunda ada di tiket 09-13.
+- 2026-12-28: **selesai**, di-merge dan live (API PR #76, web PR #77). API produksi di `6bf70e1` dengan migrasi
+  `add_daily_closings`. Dicek Raditya di produksi: `/health` normal, closing mengirim `debtPayments` dan `closings`, dan
+  halaman Closing versi baru tampil. Menyimpan hasil Tutup Buku belum dicoba di produksi; itu bagian uji akhir 30 Des.
