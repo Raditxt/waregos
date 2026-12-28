@@ -4,6 +4,7 @@ import {
   cashChangeSinceClosing,
   cashRows,
   closeBookBlocker,
+  formatCashInput,
   readCashCount,
   type DailyClosing,
 } from './closing-cash'
@@ -95,6 +96,11 @@ for (const date of ['2026-12-27', '2026-12-30']) {
 // 17: kosong ditolak, 0 diterima
 assert.equal(blocker('', 0), 'Isi kas aktual dulu.')
 assert.equal(blocker('0', 0), null)
+// Tanda minus tetap terlihat dan ditolak, tidak diam-diam jadi angka positif
+assert.equal(formatCashInput('-50000'), '-50.000')
+assert.equal(formatCashInput('Rp 50000'), '50.000')
+assert.equal(blocker('-50.000', 0, 'catatan'), 'Kas aktual tidak boleh negatif.')
+assert.equal(blocker('-', 0), 'Isi kas aktual dulu.')
 assert.equal(blocker('1.000.000.000', 1_000_000_000), null)
 assert.equal(blocker('1.000.000.001', 0, 'catatan'), 'Kas aktual maksimal Rp1.000.000.000.')
 

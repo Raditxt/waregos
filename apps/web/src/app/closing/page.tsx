@@ -5,11 +5,12 @@ import { AxiosError } from 'axios'
 import { toast } from 'sonner'
 import { isClosableDate, shopDateString } from '@waregos/utils'
 import { api, getErrorMessage } from '@/lib/api'
-import { formatNumber, formatRupiah, formatShopDate, formatShopTime } from '@/lib/format'
+import { formatRupiah, formatShopDate, formatShopTime } from '@/lib/format'
 import {
   cashChangeSinceClosing,
   cashRows,
   closeBookBlocker,
+  formatCashInput,
   readCashCount,
   MAX_CLOSING_NOTE,
   type ClosingCash,
@@ -317,7 +318,7 @@ export default function ClosingPage() {
                       aria-describedby="actual-cash-hint"
                       value={actualCash}
                       disabled={saving}
-                      onChange={(e) => setActualCash(formatNumber(e.target.value))}
+                      onChange={(e) => setActualCash(formatCashInput(e.target.value))}
                       className="flex-1 min-w-0 bg-transparent text-sm outline-none font-bold"
                       style={{ color: 'var(--foreground)' }}
                     />

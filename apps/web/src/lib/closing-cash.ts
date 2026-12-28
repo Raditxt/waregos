@@ -1,4 +1,5 @@
 import { isClosableDate } from '@waregos/utils'
+import { formatNumber } from './format'
 
 export interface DailyClosing {
   id: string
@@ -43,11 +44,17 @@ export interface CashCount {
   difference: number
 }
 
+const isNegative = (input: string) => input.trim().startsWith('-')
+
+// Minus dipertahankan supaya ditolak dengan pesan, bukan tersimpan sebagai angka positif
+export const formatCashInput = (input: string): string =>
+  (isNegative(input) ? '-' : '') + formatNumber(input)
+
 // Isian kas aktual, misalnya "550.000". Null = belum diisi; "0" adalah hitungan yang sah
 export function readCashCount(input: string, expectedCash: number): CashCount | null {
   const digits = input.replace(/\D/g, '')
   if (!digits) return null
-  const actualCash = Number(digits)
+  const actualCash = isNegative(input) ? -Number(digits) : Number(digits)
   return { actualCash, difference: subtract(actualCash, expectedCash) }
 }
 
@@ -58,6 +65,7 @@ export function closeBookBlocker(
 ): string | null {
   if (!isClosableDate(form.date, now)) return 'Tutup Buku hanya bisa untuk hari ini dan kemarin.'
   if (!form.count) return 'Isi kas aktual dulu.'
+  if (form.count.actualCash < 0) return 'Kas aktual tidak boleh negatif.'
   if (form.count.actualCash > MAX_ACTUAL_CASH) return 'Kas aktual maksimal Rp1.000.000.000.'
   if (form.count.difference !== 0 && !form.notes.trim()) return 'Tulis catatan karena ada selisih.'
   return null
