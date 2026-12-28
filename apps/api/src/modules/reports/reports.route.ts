@@ -1,15 +1,13 @@
 import { FastifyInstance } from 'fastify'
-import { ReportsService } from './reports.service'
-import { ok, validationError } from '../../shared/response'
-
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+import { JwtPayload } from '@waregos/types'
+import { ClosingError, ReportsService } from './reports.service'
+import { closeBookSchema, DATE_MESSAGE, isCalendarDate } from './reports.schema'
+import { ActivityService } from '../audit/audit.service'
+import { badRequest, ok, validationError } from '../../shared/response'
 
 function parseDate(value: string | undefined): Date | null {
   if (value === undefined) return new Date()
-  if (!DATE_PATTERN.test(value)) return null
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return null
-  return date.toISOString().slice(0, 10) === value ? date : null
+  return isCalendarDate(value) ? new Date(value) : null
 }
 
 function parseLimit(value: string | undefined, fallback: number, max: number): number {
@@ -20,6 +18,7 @@ function parseLimit(value: string | undefined, fallback: number, max: number): n
 
 export async function reportsRoutes(app: FastifyInstance) {
   const service = new ReportsService(app.prisma)
+  const activityService = new ActivityService(app.prisma)
 
   app.get('/summary', {
     preHandler: [app.authenticate],
@@ -27,7 +26,7 @@ export async function reportsRoutes(app: FastifyInstance) {
     const { date } = request.query as { date?: string }
     const target = parseDate(date)
     if (!target) {
-      return reply.code(400).send(validationError('Tanggal harus berformat YYYY-MM-DD'))
+      return reply.code(400).send(validationError(DATE_MESSAGE))
     }
     const data = await service.getDailySummary(target)
     return reply.send(ok(data))
@@ -39,10 +38,46 @@ export async function reportsRoutes(app: FastifyInstance) {
     const { date } = request.query as { date?: string }
     const target = parseDate(date)
     if (!target) {
-      return reply.code(400).send(validationError('Tanggal harus berformat YYYY-MM-DD'))
+      return reply.code(400).send(validationError(DATE_MESSAGE))
     }
     const data = await service.getClosing(target)
     return reply.send(ok(data))
+  })
+
+  // Tutup Buku: simpan hasil hitung kas (ADR 0011)
+  app.post('/closing', {
+    preHandler: [app.authenticate],
+  }, async (request, reply) => {
+    const result = closeBookSchema.safeParse(request.body)
+    if (!result.success) {
+      return reply.code(400).send(validationError(result.error.issues[0].message))
+    }
+
+    try {
+      const payload = request.user as JwtPayload
+      const closing = await service.closeBook(result.data, payload.sub)
+
+      await activityService.log({
+        userId: payload.sub,
+        action: 'CLOSE_BOOK',
+        entityType: 'daily_closing',
+        entityId: closing.id,
+        details: {
+          date: result.data.date,
+          expectedCash: closing.expectedCash,
+          actualCash: closing.actualCash,
+        },
+        ipAddress: request.ip,
+      })
+
+      return reply.code(201).send(ok(closing, 'Hasil hitung kas tersimpan'))
+    } catch (err: unknown) {
+      if (!(err instanceof ClosingError)) throw err
+      const body = badRequest(err.message, err.code)
+      return err.code === 'CASH_CHANGED'
+        ? reply.code(409).send({ ...body, expectedCash: err.expectedCash })
+        : reply.code(400).send(body)
+    }
   })
 
   app.get('/monthly', {
@@ -68,7 +103,7 @@ export async function reportsRoutes(app: FastifyInstance) {
       dateTo?: string
     }
     if ((dateFrom && !parseDate(dateFrom)) || (dateTo && !parseDate(dateTo))) {
-      return reply.code(400).send(validationError('Tanggal harus berformat YYYY-MM-DD'))
+      return reply.code(400).send(validationError(DATE_MESSAGE))
     }
     const data = await service.getTopProducts(parseLimit(limit, 10, 100), dateFrom, dateTo)
     return reply.send(ok(data))

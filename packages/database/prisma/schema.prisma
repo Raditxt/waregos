@@ -78,6 +78,7 @@ model User {
   activityLogs     ActivityLog[]
   priceHistory     PriceHistory[]
   debtTransactions DebtTransaction[]
+  dailyClosings    DailyClosing[]
 
   @@map("users")
 }
@@ -361,4 +362,23 @@ model DebtTransaction {
   @@index([customerName])
   @@index([createdAt])
   @@map("debt_transactions")
+}
+
+// DAILY CLOSINGS (HASIL TUTUP BUKU)
+
+// Satu baris per Tutup Buku, baris terbaru yang berlaku (ADR 0011). Tidak pernah diedit atau dihapus.
+// CHECK di SQL migrasi: kas tidak negatif, notes wajib kalau actual_cash beda dari expected_cash.
+model DailyClosing {
+  id           String   @id @default(uuid())
+  closingDate  DateTime @map("closing_date") @db.Date // tanggal WITA yang ditutup
+  expectedCash Decimal  @map("expected_cash") @db.Decimal(12, 2)
+  actualCash   Decimal  @map("actual_cash") @db.Decimal(12, 2)
+  notes        String?
+  userId       String   @map("user_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user         User     @relation(fields: [userId], references: [id])
+
+  @@index([closingDate, createdAt])
+  @@map("daily_closings")
 }

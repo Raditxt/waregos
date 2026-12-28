@@ -77,7 +77,7 @@ export async function transactionsRoutes(app: FastifyInstance) {
     const { id } = request.params as { id: string };
     try {
       const payload = request.user as JwtPayload;
-      await service.cancel(id, payload.sub);
+      const { invoiceNumber } = await service.cancel(id, payload.sub);
 
       // Log aktivitas
       await activityService.log({
@@ -85,6 +85,7 @@ export async function transactionsRoutes(app: FastifyInstance) {
         action: 'CANCEL_TRANSACTION',
         entityType: 'transaction',
         entityId: id,
+        details: { invoiceNumber },
         ipAddress: request.ip,
       });
 

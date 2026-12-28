@@ -55,7 +55,7 @@ Response envelope (`shared/response.ts`):
 |---|---|
 | Success | `{ success: true, data, message? }` |
 | Paginated | `{ success: true, data, meta }` |
-| Error | `{ success: false, error: CODE, message }` (`PRICE_CHANGED` adds `changes`) |
+| Error | `{ success: false, error: CODE, message }` (`PRICE_CHANGED` adds `changes`, `CASH_CHANGED` adds `expectedCash`) |
 
 Services throw a module error class (`StockError`, `PurchaseError`, ...), which the route maps to a 400 with a specific code. Anything else goes to `shared/error-handler.ts`. The web shows the backend `message` first, then falls back to its own error-code map in `lib/api.ts`, so every new error code needs a good Indonesian `message`.
 
@@ -71,7 +71,7 @@ Services throw a module error class (`StockError`, `PurchaseError`, ...), which 
 | `stock` (`stock.*`) | `/api/stock` | stock adjustments, cost corrections |
 | `transactions` | `/api/transactions` | POS checkout and cancellation |
 | `debt` | `/api/debts` | customer debt ledger |
-| `reports` | `/api/reports` | summary, daily closing, monthly, top products, stock movements |
+| `reports` | `/api/reports` | summary, daily closing and its saved cash counts, monthly, top products, stock movements |
 | `audit` | `/api/audit` | activity log |
 
 Check `apps/api/src/index.ts` for the exact prefixes.
@@ -93,6 +93,8 @@ Check `apps/api/src/index.ts` for the exact prefixes.
 **Expiry.** Expiry is stored per purchase line. `shared/expiry-layers.ts` allocates current stock to purchase lines newest-first (the oldest goods are assumed sold first). Stock not covered by any line is `untracked`, never guessed (ADR 0003).
 
 **Customer debt.** An append-only ledger (`shared/debt-ledger.ts`). The balance is the signed sum of `DEBT` (+), `PAYMENT` (−) and `CANCEL` (−, a reversing entry), keyed by the normalized, case-insensitive customer name. Writes take `pg_advisory_xact_lock` on that customer inside the transaction.
+
+**Cash count (Tutup Buku).** `POST /reports/closing` appends a row to `daily_closings`; the newest row of a date is the valid one and the day is not locked (ADR 0011). The server computes the expected cash and answers 409 `CASH_CHANGED` when the figure the client displayed differs. Only today and yesterday can be closed. A difference without a note is refused by the API and by a database `CHECK`.
 
 **Shop time.** Day boundaries (reports, closing, invoice numbers) use the shop's timezone (WITA, UTC+8) through `@waregos/utils`, not the server's.
 

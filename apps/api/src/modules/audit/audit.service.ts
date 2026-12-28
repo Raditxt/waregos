@@ -22,6 +22,7 @@ export type ActivityAction =
   | 'UPDATE_USER'
   | 'ADJUST_STOCK'
   | 'CORRECT_COST'
+  | 'CLOSE_BOOK'
   | 'CREATE_CATEGORY'
   | 'UPDATE_CATEGORY'
   | 'DELETE_CATEGORY';

@@ -24,6 +24,7 @@ const ACTION_LABELS: Record<string, string> = {
   UPDATE_USER: 'Update User',
   ADJUST_STOCK: 'Penyesuaian Stok',
   CORRECT_COST: 'Koreksi Modal',
+  CLOSE_BOOK: 'Tutup Buku',
 }
 
 export async function activityRoutes(app: FastifyInstance) {
