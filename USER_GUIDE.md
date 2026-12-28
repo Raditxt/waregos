@@ -69,7 +69,7 @@ A repayment cannot exceed the outstanding debt. Use **Catat Hutang** only for de
 ### Daily closing
 
 1. Open **Closing** and check that the date is correct. Only today and yesterday can be closed; older dates can only be viewed.
-2. Count the cash in the drawer. Subtract the change you started the day with (**modal awal**), and add back any cash taken out during the day. Do not subtract debt repayments: **Kas tunai dari sistem** already includes them, shown as **Bayar hutang**.
+2. Count the cash in the drawer. Subtract the change you started the day with (**uang awal laci**), and add back any cash taken out during the day. Do not subtract debt repayments: **Kas tunai dari sistem** already includes them, shown as **Bayar hutang**.
 3. Enter the result under **KAS AKTUAL (HITUNG FISIK)** and read the comparison:
 
    | Result | Meaning |
@@ -86,11 +86,15 @@ A repayment cannot exceed the outstanding debt. Use **Catat Hutang** only for de
 | Step | Amount |
 |---|---:|
 | Cash in the drawer | Rp 650.000 |
-| Minus the starting change | − Rp 200.000 |
+| Minus the starting change (**uang awal laci**) | − Rp 200.000 |
 | Plus the cash taken out today | + Rp 50.000 |
 | **Enter under KAS AKTUAL** | **Rp 500.000** |
 
 Rp 500.000 equals the system, so the result is **Kas sesuai!**
+
+**If the drawer holds less than the starting change,** even after adding back the cash taken out, enter **0** under **KAS AKTUAL** and write the shortage under **CATATAN**. Example: the day started with Rp 200.000 and the drawer holds Rp 150.000. Enter 0 and write "laci kurang 50.000 dari uang awal". Write the note even if the screen shows **Kas sesuai!**, because the shortage is not visible anywhere else.
+
+**If the page stays open past midnight (WITA),** the screen shows **Hari sudah berganti** and asks which date you counted: **Tutup tanggal kemarin** or **Pindah ke hari ini**. Nothing is saved yet and what you typed stays. Check the figures, then press **Tutup Buku**. A past date you chose yourself is never changed.
 
 **Closing does not lock the day.** Sales, debt repayments and cancellations are still possible afterwards. If one of them changes the expected cash, the screen shows **Kas sistem berubah** with the amount. Count again and press **Tutup Buku** again: the newest result is the valid one (**Berlaku**), and the earlier ones stay in the list. A saved result cannot be edited or deleted.
 
