@@ -56,6 +56,15 @@ export class ReportsService {
       select: { invoiceNumber: true, createdAt: true, totalAmount: true },
     })
 
+    // Semua pembayaran hutang dianggap tunai sampai ada kolom metode (ADR 0010).
+    // Tidak masuk omzet: penjualannya sudah dihitung saat nota hutang dibuat.
+    const payments = await this.prisma.debtTransaction.aggregate({
+      where: { createdAt: { gte: from, lte: to }, type: 'PAYMENT' },
+      _count: true,
+      _sum: { amount: true },
+    })
+    const debtPayments = { count: payments._count, total: Number(payments._sum.amount ?? 0) }
+
     return {
       date: shopDateString(date),
       totalTransactions: transactions.length,
@@ -63,7 +72,8 @@ export class ReportsService {
       totalRevenue,
       totalProfit,
       totalItems,
-      expectedCash: byMethod.CASH.total,
+      expectedCash: byMethod.CASH.total + debtPayments.total,
+      debtPayments,
       byPaymentMethod: byMethod,
       lastTransaction: lastTransaction ? {
         invoiceNumber: lastTransaction.invoiceNumber,
