@@ -391,3 +391,14 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - Raditya checked in production: `/health` ok, `GET /reports/closing` returns `debtPayments` and `closings`, and the new Closing page is shown. **Saving a count has not been tried in production yet**; it is part of the final test on 30 Dec.
 - Postponed findings are v1-polish 09–13. The most important is 09: a debt repayment sent again after a dropped connection can be recorded twice.
 - Rollback: revert the web first, then set `API_IMAGE_TAG` back to `10a7adf`. The new table can stay; no restore needed.
+
+## 2026-12-29: Purchase and opening stock per package released (web 09)
+
+- Web only: PR #79 merged (`main` at `fe865c1`), Cloudflare Pages deploy succeeded at 15:50 WITA. The production API stays at `6bf70e1`; ticket 06 was already released on 23 Dec.
+- A purchase or opening stock line can be entered in the base unit or in a package marked "Bisa dibeli", with the price as printed on the supplier note (ADR 0009 decision 8). Purchase details and Riwayat Modal show "2 Dus isi 24 @ Rp 50.000".
+- The purchase history now uses the `subtotal` from the API. The old `buyPrice × quantity` would show a box of 24 at 24 times its price, because `quantity` is always in base units.
+- Found in review and fixed before the merge: the warning for a price more than 30% off the current cost was skipped at stock 0, and adding a product again could change the number of boxes.
+- Checked on localhost through the UI, with the preview compared to the database: 2 boxes of 24 at 50,000 give 48 pcs and a cost of 2,083.33; 1 box plus 5 pcs at 2,500 on top of that give 77 pcs and 2,110.39. The confirmation dialog of Saldo Awal saves nothing when refused and saves once when accepted.
+- **Not tried in production yet:** the first real purchase per box is part of ticket 14.
+- Known limit, older than this change: on a phone held sideways (844x390) the product list in the form is only about 24 px high (v1-polish 14, after v1.0.0).
+- Rollback: revert PR #79; no API change or restore needed. Purchases already saved per package stay correct in the database, but the old web would show their line totals too high.
