@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert'
+import { MAX_PURCHASE_ITEMS } from '@waregos/utils'
 import {
-  baseQuantity, changeUnit, isPriceJump, lineSubtotal, newLine, packagePurchaseLabel, previewCosts,
+  addProduct, baseQuantity, changeUnit, isPriceJump, lineSubtotal, newLine, packagePurchaseLabel, previewCosts,
   purchaseTotal, toPurchaseItems,
 } from './purchase-lines'
 import type { DraftLine, PurchaseProduct } from './purchase-lines'
@@ -90,7 +91,42 @@ assert.equal(isPriceJump(pcsLine(mie, 2, 50_000)), true, 'harga dus terketik seb
 assert.equal(isPriceJump(pcsLine(mie, 2, 2_100)), false)
 assert.equal(isPriceJump(dusLine(mie, 2, 0)), false, 'harga belum diisi')
 assert.equal(isPriceJump(twoDus), false, 'belum ada modal pembanding')
-assert.equal(isPriceJump(dusLine({ ...mie, stock: 0 }, 2, 2_000)), false, 'stok habis: modal lama tidak dipakai')
+// Stok 0 (Saldo Awal): modal awal produk tetap jadi pembanding.
+const kosong: PurchaseProduct = { ...mie, stock: 0 }
+assert.equal(isPriceJump(dusLine(kosong, 2, 2_000)), true, 'stok 0, harga pcs sebagai harga dus')
+assert.equal(isPriceJump(dusLine(kosong, 2, 50_000)), false)
+assert.equal(isPriceJump(pcsLine(kosong, 2, 50_000)), true, 'stok 0, harga dus sebagai harga pcs')
+assert.equal(isPriceJump(dusLine({ ...kosong, buyPrice: null }, 2, 2_000)), false, 'modal kosong')
+assert.equal(isPriceJump(dusLine({ ...kosong, buyPrice: 0 }, 2, 2_000)), false, 'modal 0')
+
+/// Produk baru di form: satu baris satuan dasar.
+const quantities = (lines: DraftLine[]) => lines.map((l) => [l.key, l.unit.packageId, l.quantity])
+assert.deepEqual(quantities(addProduct([], mie, 'baru').lines), [['baru', null, 1]])
+
+// Produk sudah ada: +1 di baris satuan dasar terakhir, walaupun baris terakhirnya Dus.
+const pcsA = { ...pcsLine(mie, 5, 2_500), key: 'pcsA' }
+const pcsB = { ...pcsLine(mie, 7, 2_600), key: 'pcsB' }
+const dusA = { ...dusLine(mie, 2, 50_000), key: 'dusA' }
+const other = { ...pcsLine(baru, 3, 1_000), key: 'lain' }
+assert.deepEqual(quantities(addProduct([pcsA, pcsB, dusA, other], mie, 'baru').lines), [
+  ['pcsA', null, 5], ['pcsB', null, 8], ['dusA', 'dus24', 2], ['lain', null, 3],
+])
+
+/// Semua barisnya kemasan: baris satuan dasar baru, jumlah Dus tidak berubah.
+const dusB = { ...dusLine(mie, 3, 51_000), key: 'dusB' }
+const loose = addProduct([dusA, dusB], mie, 'baru').lines
+assert.deepEqual(quantities(loose), [['dusA', 'dus24', 2], ['dusB', 'dus24', 3], ['baru', null, 1]])
+assert.deepEqual(loose.slice(0, 2), [dusA, dusB])
+assert.equal(loose[2].buyPrice, 2_000)
+
+/// Baris baru kena batas nota; menambah jumlah pada baris yang sudah ada tidak.
+const fullOfDus = Array.from({ length: MAX_PURCHASE_ITEMS }, () => dusA)
+assert.deepEqual(addProduct(fullOfDus, mie, 'baru'), { lines: fullOfDus, error: 'LIMIT' })
+assert.deepEqual(addProduct(fullOfDus, baru, 'baru'), { lines: fullOfDus, error: 'LIMIT' })
+assert.equal(addProduct(fullOfDus.slice(1), mie, 'baru').lines.length, MAX_PURCHASE_ITEMS)
+const fullWithPcs = addProduct([...fullOfDus.slice(1), pcsA], mie, 'baru')
+assert.equal(fullWithPcs.error, undefined)
+assert.equal(fullWithPcs.lines.at(-1)?.quantity, 6)
 
 // Isi request: baris kemasan tanpa quantity, baris satuan dasar tanpa kolom kemasan.
 assert.deepEqual(toPurchaseItems([{ ...mixed[0], expiry: '2027-06' }, mixed[1]]), [

@@ -5,8 +5,8 @@ import type { CSSProperties, ReactNode } from 'react'
 import { api, getErrorMessage } from '@/lib/api'
 import { formatRupiah, formatNumber, parseNumber } from '@/lib/format'
 import {
-  baseQuantity, changeUnit, isPriceJump, newLine, packagePurchaseLabel, previewCosts, purchaseTotal,
-  toPurchaseItems,
+  addProduct as addProductLine, baseQuantity, changeUnit, isPriceJump, packagePurchaseLabel, previewCosts,
+  purchaseTotal, toPurchaseItems,
 } from '@/lib/purchase-lines'
 import type { DraftLine, PurchasedPackage, PurchaseProduct } from '@/lib/purchase-lines'
 import { MAX_PURCHASE_ITEMS } from '@waregos/utils'
@@ -207,30 +207,26 @@ export default function PurchasesPage() {
   }
 
   // Batas yang sama ditegakkan API; di sini supaya jelas sebelum nota disimpan
-  const lineLimitReached = () => {
-    if (items.length < MAX_PURCHASE_ITEMS) return false
+  const showLineLimit = () =>
     toast.error(
       `Satu nota maksimal ${MAX_PURCHASE_ITEMS} baris. Simpan nota ini dulu, lalu lanjutkan di nota baru.`
     )
-    return true
-  }
 
   const addProduct = (p: PurchaseProduct) => {
-    if (!items.some((i) => i.productId === p.id) && lineLimitReached()) return
-    setItems((prev) => {
-      let at = -1
-      prev.forEach((i, idx) => { if (i.productId === p.id) at = idx })
-      if (at >= 0) {
-        // Produk sudah ada: tambah jumlah pada batch terakhirnya
-        return prev.map((i, idx) => (idx === at ? { ...i, quantity: i.quantity + 1 } : i))
-      }
-      return [...prev, newLine(p, nextKey())]
-    })
+    const key = nextKey()
+    if (addProductLine(items, p, key).error) {
+      showLineLimit()
+      return
+    }
+    setItems((prev) => addProductLine(prev, p, key).lines)
     clearSearch()
   }
 
   const addBatch = (productId: string) => {
-    if (lineLimitReached()) return
+    if (items.length >= MAX_PURCHASE_ITEMS) {
+      showLineLimit()
+      return
+    }
     setItems((prev) => {
       let at = -1
       prev.forEach((i, idx) => { if (i.productId === productId) at = idx })

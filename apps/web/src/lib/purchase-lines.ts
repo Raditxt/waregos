@@ -1,4 +1,4 @@
-import { movingAverageCost } from '@waregos/utils'
+import { MAX_PURCHASE_ITEMS, movingAverageCost } from '@waregos/utils'
 import { formatRupiah } from './format'
 import { packageLabel, toSen, type ProductPackage } from './packages'
 
@@ -73,6 +73,22 @@ export function changeUnit(line: DraftLine, packageId: string | null): DraftLine
   return { ...line, unit, buyPrice: 0 }
 }
 
+export interface AddResult {
+  lines: DraftLine[]
+  error?: 'LIMIT'
+}
+
+// Memilih produk dari pencarian menambah satu satuan dasar. Baris kemasan tidak pernah disentuh,
+// supaya 2 Dus tidak diam-diam menjadi 3 Dus.
+export function addProduct(lines: DraftLine[], product: PurchaseProduct, key: string): AddResult {
+  const last = lines.findLastIndex((l) => l.productId === product.id && l.unit.packageId === null)
+  if (last >= 0) {
+    return { lines: lines.map((l, i) => (i === last ? { ...l, quantity: l.quantity + 1 } : l)) }
+  }
+  if (lines.length >= MAX_PURCHASE_ITEMS) return { lines, error: 'LIMIT' }
+  return { lines: [...lines, newLine(product, key)] }
+}
+
 export const baseQuantity = (line: DraftLine): number => line.quantity * line.unit.qtyPerPackage
 
 const lineSubtotalSen = (line: DraftLine): number => toSen(line.buyPrice) * line.quantity
@@ -120,11 +136,9 @@ export function previewCosts(lines: DraftLine[]): Map<string, CostPreview> {
 const PRICE_JUMP_LIMIT = 0.3
 
 // Kemungkinan salah ketik: harga per satuan dasar berbeda jauh dari modal saat ini.
-// Tanpa stok, modal lama tidak dipakai, jadi tidak ada pembanding.
+// Berlaku juga saat stok 0: modal awal produk tetap jadi pembanding, terutama untuk Saldo Awal.
 export function isPriceJump(line: DraftLine): boolean {
-  if (line.currentCost === null || line.currentCost <= 0 || line.stock <= 0 || line.buyPrice <= 0) {
-    return false
-  }
+  if (line.currentCost === null || line.currentCost <= 0 || line.buyPrice <= 0) return false
   const expected = line.currentCost * line.unit.qtyPerPackage
   return Math.abs(line.buyPrice - expected) / expected > PRICE_JUMP_LIMIT
 }
