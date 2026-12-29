@@ -13,6 +13,7 @@ import {
   Package, PackageOpen, ChevronDown, ChevronUp, Tags, Boxes, Coins
 } from 'lucide-react'
 import { packageLabel, type ProductPackage } from '@/lib/packages'
+import { packagePurchaseLabel, type PurchasedPackage } from '@/lib/purchase-lines'
 import { CategoryManager } from './category-manager'
 import { PackageManager } from './package-manager'
 
@@ -64,15 +65,15 @@ interface CostCorrection {
   createdAt: string
 }
 
-interface PurchaseLine {
+interface PurchaseLine extends PurchasedPackage {
   id: string
   invoiceNumber: string
   kind: 'PURCHASE' | 'OPENING'
   purchasedAt: string
   supplierName: string | null
   supplierRef: string | null
+  // Selalu satuan dasar, juga untuk baris kemasan
   quantity: number
-  buyPrice: number
   expiryDate: string | null
 }
 
@@ -1387,7 +1388,7 @@ export default function ProductsPage() {
                         {purchaseLines.map((l) => (
                           <div key={l.id} className="py-2.5 px-3 rounded-xl" style={{ background: 'var(--muted)' }}>
                             <p className="text-sm font-medium flex items-center gap-2 flex-wrap" style={{ color: 'var(--foreground)' }}>
-                              {l.quantity} × {formatRupiah(l.buyPrice)}
+                              {packagePurchaseLabel(l) ?? `${l.quantity} × ${formatRupiah(l.buyPrice)}`}
                               {l.kind === 'OPENING' && (
                                 <span
                                   className="text-[10px] font-bold px-1.5 py-0.5 rounded-md"
