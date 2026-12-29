@@ -1,6 +1,6 @@
 # 09 — Web: form pembelian dan Saldo Awal per kemasan
 
-Status: ready-for-agent
+Status: ready-for-human
 Type: feature
 Blocked by: 06, 08
 Estimasi: 2,5 jam
@@ -22,6 +22,9 @@ ADR: 0009 (keputusan 8)
       tiket 06; total 100.000.
 - [ ] Kemasan yang hanya bisa dijual tidak muncul di pilihan.
 - [ ] Pembelian per satuan dasar berjalan seperti sebelumnya.
-- [ ] `cd apps/web; npx tsc --noEmit` lulus.
+- [x] `cd apps/web; npx tsc --noEmit` lulus.
 
 ## Comments
+
+2026-12-29: kode selesai di branch `feat/web-pembelian-kemasan` (`apps/web/src/lib/purchase-lines.ts` + tes).
+Tersisa: cek manual di localhost untuk tiga butir Acceptance pertama, lalu merge oleh Raditya.
