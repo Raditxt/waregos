@@ -146,10 +146,13 @@ Open **Pembelian** and choose the right button:
 | **Saldo Awal** | Goods already in the shop when Waregos was first used. Does not count as spending |
 
 1. Search for each product and add it.
-2. Enter the quantity, purchase price and expiry month. For goods with different expiry dates, use **+ Batch lain (kedaluwarsa berbeda)**.
-3. Check the total and any warnings, then press **Simpan** or **Simpan Saldo Awal**.
+2. If the product has a package marked **Bisa dibeli**, choose the **Satuan** you bought: the base unit or the package, such as `Dus isi 24`. Other products have no **Satuan** choice and always use the base unit.
+3. Enter the quantity, purchase price and expiry month. For goods with different expiry dates, or part in boxes and part loose, use **+ Batch lain (kedaluwarsa berbeda)**.
+4. Check the total and any warnings, then press **Simpan** or **Simpan Saldo Awal**.
 
-Enter quantities and purchase prices **per base unit**. For 2 cartons of 24 at Rp48,000 each, enter 48 pieces at Rp2,000.
+Enter the quantity and purchase price **per chosen unit**, as on the supplier's note. For 2 cartons of 24 at Rp50,000 each, choose `Dus isi 24`, then enter 2 at Rp50,000. The form shows `= 48 pcs` and a total of Rp100,000, and works out the cost per piece itself.
+
+Changing **Satuan** clears the purchase price, so choose the unit first. If the carton is not in the list, add the package in **Produk** first with **Bisa dibeli** selected, or enter the base unit: 48 pieces with the price per piece.
 
 **Saved purchases cannot be edited or deleted**, so check them against the supplier's note first. Correct mistakes as described below.
 

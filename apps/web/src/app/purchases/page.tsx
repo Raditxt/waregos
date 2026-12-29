@@ -4,6 +4,11 @@ import { useEffect, useState, useCallback, useMemo } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { api, getErrorMessage } from '@/lib/api'
 import { formatRupiah, formatNumber, parseNumber } from '@/lib/format'
+import {
+  addProduct as addProductLine, baseQuantity, changeUnit, isPriceJump, packagePurchaseLabel, previewCosts,
+  purchaseTotal, toPurchaseItems,
+} from '@/lib/purchase-lines'
+import type { DraftLine, PurchasedPackage, PurchaseProduct } from '@/lib/purchase-lines'
 import { MAX_PURCHASE_ITEMS } from '@waregos/utils'
 import { toast } from 'sonner'
 import { format } from 'date-fns'
@@ -18,34 +23,12 @@ type Kind = 'PURCHASE' | 'OPENING'
 interface Category { id: string; name: string }
 interface Unit { id: string; name: string; symbol: string }
 
-interface Product {
-  id: string
-  name: string
-  unitSymbol: string
-  buyPrice: number | null
-  sellPrice: number
-  stock: number
-}
-
-// Satu baris batch di form. Produk yang sama boleh muncul beberapa kali (beda kedaluwarsa).
-interface DraftLine {
-  key: string
-  productId: string
+interface PurchaseItem extends PurchasedPackage {
   productName: string
   unitSymbol: string
+  // Selalu satuan dasar, juga untuk baris kemasan
   quantity: number
-  buyPrice: number
-  expiry: string // 'YYYY-MM' atau ''
-  stock: number // stok produk saat ditambahkan (untuk pratinjau)
-  currentCost: number | null
-  sellPrice: number
-}
-
-interface PurchaseItem {
-  productName: string
-  unitSymbol: string
-  quantity: number
-  buyPrice: number
+  subtotal: number
   expiryDate: string | null
 }
 
@@ -76,45 +59,6 @@ const mutedField: CSSProperties = {
 
 let lineSeq = 0
 const nextKey = () => `line-${++lineSeq}`
-
-function makeLine(p: Product): DraftLine {
-  return {
-    key: nextKey(),
-    productId: p.id,
-    productName: p.name,
-    unitSymbol: p.unitSymbol,
-    quantity: 1,
-    buyPrice: p.buyPrice !== null ? Math.round(p.buyPrice) : 0,
-    expiry: '',
-    stock: p.stock,
-    currentCost: p.buyPrice,
-    sellPrice: p.sellPrice,
-  }
-}
-
-// Rumus yang sama dengan server (rata-rata bergerak), dihitung berurutan per produk.
-function previewCosts(lines: DraftLine[]) {
-  const map = new Map<string, { stockAfter: number; costBefore: number | null; costAfter: number | null }>()
-  for (const l of lines) {
-    const cur = map.get(l.productId) ?? {
-      stockAfter: l.stock,
-      costBefore: l.currentCost,
-      costAfter: l.currentCost,
-    }
-    if (l.quantity > 0 && l.buyPrice > 0) {
-      cur.costAfter =
-        cur.stockAfter <= 0 || cur.costAfter === null
-          ? l.buyPrice
-          : Math.round(
-              ((cur.stockAfter * cur.costAfter + l.quantity * l.buyPrice) /
-                (cur.stockAfter + l.quantity)) * 100
-            ) / 100
-      cur.stockAfter += l.quantity
-    }
-    map.set(l.productId, cur)
-  }
-  return map
-}
 
 function FieldLabel({ children }: { children: ReactNode }) {
   return (
@@ -175,7 +119,7 @@ export default function PurchasesPage() {
   const [items, setItems] = useState<DraftLine[]>([])
   const [newSell, setNewSell] = useState<Record<string, number>>({})
   const [productSearch, setProductSearch] = useState('')
-  const [searchResults, setSearchResults] = useState<Product[]>([])
+  const [searchResults, setSearchResults] = useState<PurchaseProduct[]>([])
   const [searching, setSearching] = useState(false)
 
   const [categories, setCategories] = useState<Category[]>([])
@@ -190,7 +134,7 @@ export default function PurchasesPage() {
 
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
-  const totalAmount = items.reduce((s, i) => s + i.buyPrice * i.quantity, 0)
+  const totalAmount = purchaseTotal(items)
   const preview = useMemo(() => previewCosts(items), [items])
   const groups = useMemo(() => {
     const order: string[] = []
@@ -263,30 +207,26 @@ export default function PurchasesPage() {
   }
 
   // Batas yang sama ditegakkan API; di sini supaya jelas sebelum nota disimpan
-  const lineLimitReached = () => {
-    if (items.length < MAX_PURCHASE_ITEMS) return false
+  const showLineLimit = () =>
     toast.error(
       `Satu nota maksimal ${MAX_PURCHASE_ITEMS} baris. Simpan nota ini dulu, lalu lanjutkan di nota baru.`
     )
-    return true
-  }
 
-  const addProduct = (p: Product) => {
-    if (!items.some((i) => i.productId === p.id) && lineLimitReached()) return
-    setItems((prev) => {
-      let at = -1
-      prev.forEach((i, idx) => { if (i.productId === p.id) at = idx })
-      if (at >= 0) {
-        // Produk sudah ada: tambah jumlah pada batch terakhirnya
-        return prev.map((i, idx) => (idx === at ? { ...i, quantity: i.quantity + 1 } : i))
-      }
-      return [...prev, makeLine(p)]
-    })
+  const addProduct = (p: PurchaseProduct) => {
+    const key = nextKey()
+    if (addProductLine(items, p, key).error) {
+      showLineLimit()
+      return
+    }
+    setItems((prev) => addProductLine(prev, p, key).lines)
     clearSearch()
   }
 
   const addBatch = (productId: string) => {
-    if (lineLimitReached()) return
+    if (items.length >= MAX_PURCHASE_ITEMS) {
+      showLineLimit()
+      return
+    }
     setItems((prev) => {
       let at = -1
       prev.forEach((i, idx) => { if (i.productId === productId) at = idx })
@@ -299,6 +239,10 @@ export default function PurchasesPage() {
 
   const updateLine = (key: string, patch: Partial<DraftLine>) => {
     setItems((prev) => prev.map((i) => (i.key === key ? { ...i, ...patch } : i)))
+  }
+
+  const selectUnit = (key: string, packageId: string | null) => {
+    setItems((prev) => prev.map((i) => (i.key === key ? changeUnit(i, packageId) : i)))
   }
 
   const removeLine = (key: string) => {
@@ -361,7 +305,7 @@ export default function PurchasesPage() {
         buyPrice: quickBuy,
       })
       toast.success('Produk baru berhasil dibuat')
-      addProduct(res.data.data as Product)
+      addProduct(res.data.data as PurchaseProduct)
       setQuickAddOpen(false)
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -394,12 +338,7 @@ export default function PurchasesPage() {
         ...(kind === 'PURCHASE' && supplierName.trim() ? { supplierName: supplierName.trim() } : {}),
         ...(kind === 'PURCHASE' && supplierRef.trim() ? { supplierRef: supplierRef.trim() } : {}),
         ...(notes.trim() ? { notes: notes.trim() } : {}),
-        items: items.map((i) => ({
-          productId: i.productId,
-          quantity: i.quantity,
-          buyPrice: i.buyPrice,
-          ...(i.expiry ? { expiryDate: i.expiry } : {}),
-        })),
+        items: toPurchaseItems(items),
       })
 
       // Harga jual baru (opsional) lewat edit produk, hanya bila diisi dan berbeda
@@ -587,12 +526,13 @@ export default function PurchasesPage() {
                               {item.productName}
                             </p>
                             <p className="text-xs mt-0.5" style={mutedText}>
-                              {item.quantity} {item.unitSymbol} × {formatRupiah(item.buyPrice)}
+                              {packagePurchaseLabel(item) ??
+                                `${item.quantity} ${item.unitSymbol} × ${formatRupiah(item.buyPrice)}`}
                               {item.expiryDate && ` · Kedaluwarsa ${formatExpiry(item.expiryDate)}`}
                             </p>
                           </div>
                           <p className="text-sm font-bold shrink-0" style={{ color: 'var(--primary)' }}>
-                            {formatRupiah(item.buyPrice * item.quantity)}
+                            {formatRupiah(item.subtotal)}
                           </p>
                         </div>
                       ))}
@@ -856,9 +796,7 @@ export default function PurchasesPage() {
                     const pct = profit !== null && sellNow > 0 ? (profit / sellNow) * 100 : null
                     const costDelta =
                       pv.costBefore !== null && pv.costAfter !== null ? pv.costAfter - pv.costBefore : null
-                    const priceJump =
-                      cc !== null && cc > 0 && first.stock > 0 &&
-                      g.lines.some((l) => l.buyPrice > 0 && Math.abs(l.buyPrice - cc) / cc > 0.3)
+                    const priceJump = g.lines.some(isPriceJump)
                     const loss = profit !== null && profit < 0
 
                     return (
@@ -896,8 +834,24 @@ export default function PurchasesPage() {
                                 style={fieldStyle}
                               />
                             </div>
+                            {line.units.length > 1 && (
+                              <div className="space-y-0.5">
+                                <p className="text-[10px]" style={mutedText}>Satuan</p>
+                                <select
+                                  aria-label="Satuan beli"
+                                  value={line.unit.packageId ?? ''}
+                                  onChange={(e) => selectUnit(line.key, e.target.value || null)}
+                                  className="px-2 py-1.5 rounded-md text-sm outline-none"
+                                  style={fieldStyle}
+                                >
+                                  {line.units.map((u) => (
+                                    <option key={u.packageId ?? ''} value={u.packageId ?? ''}>{u.label}</option>
+                                  ))}
+                                </select>
+                              </div>
+                            )}
                             <div className="space-y-0.5 flex-1 min-w-28">
-                              <p className="text-[10px]" style={mutedText}>Harga beli / {line.unitSymbol}</p>
+                              <p className="text-[10px]" style={mutedText}>Harga beli / {line.unit.label}</p>
                               <MoneyInput value={line.buyPrice} onChange={(n) => updateLine(line.key, { buyPrice: n })} />
                             </div>
                             <div className="space-y-0.5">
@@ -919,6 +873,11 @@ export default function PurchasesPage() {
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
+                            )}
+                            {line.unit.packageId !== null && line.quantity > 0 && (
+                              <p className="w-full text-[11px]" style={mutedText}>
+                                = {baseQuantity(line)} {line.unitSymbol}
+                              </p>
                             )}
                           </div>
                         ))}

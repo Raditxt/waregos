@@ -153,6 +153,7 @@ npx tsx packages/utils/src/moving-average-cost.test.ts
 npx tsx apps/web/src/lib/config.test.ts
 npx tsx apps/web/src/lib/packages.test.ts
 npx tsx apps/web/src/lib/cart.test.ts
+npx tsx apps/web/src/lib/purchase-lines.test.ts
 npx tsx apps/web/src/lib/receipt.test.ts
 npx tsx apps/web/src/lib/cancellation.test.ts
 ```
