@@ -402,3 +402,12 @@ Branch `feat/restock-policy`, merged to `main` as `38117c5`.
 - **Not tried in production yet:** the first real purchase per box is part of ticket 14.
 - Known limit, older than this change: on a phone held sideways (844x390) the product list in the form is only about 24 px high (v1-polish 14, after v1.0.0).
 - Rollback: revert PR #79; no API change or restore needed. Purchases already saved per package stay correct in the database, but the old web would show their line totals too high.
+
+## 2026-12-29: Server maintenance
+
+- Raditya updated Ubuntu and restarted the production server with a one-off wizard script kept outside the repo. Every check passed.
+- Backup before the update: `waregos-20261229-085833Z.dump.age` (53,000 bytes, 122 TOC lines), present in R2.
+- 27 packages updated and 6 new kernel packages installed, no updates left: Docker 29.10.1 → 29.10.2, containerd 2.4.2 → 2.4.3, kernel 6.8.0-155 → 6.8.0-163. Local configuration files were kept.
+- Restart sent at 09:06Z. `db`, `api` and `cloudflared` came back on their own; the production API image stays at `6bf70e1` and the row counts of all 16 tables are the same as before.
+- After the restart: UFW, fail2ban, swap and both timers (backup, disk check) are active, and nothing listens on 3001 or 5432. Host 476 of 961 MiB used, disk 45% (43% before).
+- From outside: `/health` ok, `scripts/uji-api-produksi.ps1` all passed, and login on `app.waregos.com` works.
