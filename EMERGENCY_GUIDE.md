@@ -12,17 +12,29 @@ What to do when Waregos cannot be used. **Print this page and keep it at the cas
 2. **If it does not open,** the internet is down. Reconnect to Wi-Fi or switch to mobile data. Waregos works on any internet connection.
 3. **If it opens but Waregos does not,** the problem is on the Waregos side. Call the admin and continue on paper (section 3).
 
-**If a sale is still in the cart, do not refresh or close the page.** Doing so empties the cart.
+**If a sale is still in the cart, do not close the page.** The cart survives a refresh or a visit to another menu, but closing the tab or the browser empties it.
 
 ## 2. If the connection fails during payment
 
-The sale may or may not have been saved. Do not start it again from the beginning.
+The sale may or may not have been saved. The screen then shows **Belum pasti tersimpan. Jangan input ulang, tekan Coba lagi.** and locks the cart.
 
-1. Leave the page open and do not change the cart, the payment method or the customer name.
-2. When the connection returns, press **Bayar Sekarang** again. If the first attempt was saved, the system recognises it and does not create a second sale.
-3. The sale is complete when **Transaksi Berhasil!** appears.
+1. Leave the page open. Do not enter the sale again, here or on another device.
+2. **Do not write this sale on paper as a new sale.** It may already be saved, and entering it later would count it twice. Write other customers' sales on paper as usual (section 3).
+3. When the connection returns, press **Coba lagi**. If the first attempt was saved, the system recognises it and does not create a second sale.
+4. Look at the result:
+   - **Transaksi Berhasil!**: the sale is complete.
+   - The message is gone and **Bayar Sekarang** is back: the sale was not saved. Read the error, correct the cart, then pay again.
+   - **Nota ini sudah dibatalkan**: the sale was saved, but the admin cancelled it. It does not count.
+   - The message is still there: wait a moment and press **Coba lagi** again. If the login page appears, sign in with the same account; the sale is still waiting in **Kasir / POS**.
 
-**If the page was closed or refreshed,** open **Closing** and look at **TRANSAKSI TERAKHIR**. Compare the time and amount with the sale:
+**If the cart stays locked** although the connection is back, call the admin. The admin does this, in this order:
+
+1. Open **Daftar Nota** on the admin's own device, and look for the sale by time and amount.
+2. Write down whether it was saved, with the invoice number if it was.
+3. Only then close the POS tab, and open Waregos again in a **new** tab. Do not use the browser's "reopen closed tab", because it can bring the locked cart back.
+4. If the sale was not saved, enter it again. If it was saved, do not.
+
+**If the page was closed before the result was known,** open **Closing** and look at **TRANSAKSI TERAKHIR**. Compare the time and amount with the sale:
 
 - If they match, the sale was saved. Do not enter it again.
 - If they do not match, enter the sale again.

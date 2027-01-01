@@ -3,6 +3,7 @@ import { UserDto } from '@waregos/types'
 import axios from 'axios'
 import { getErrorMessage, READ_TIMEOUT_MS } from './api'
 import { API_URL } from './config'
+import { clearSessionOnLogout } from './pos-session'
 
 interface AuthState {
   user: UserDto | null
@@ -36,7 +37,7 @@ const clearAuth = () => {
 /* ============================================================
    STORE
    ============================================================ */
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   token: null,
   isLoading: false,
@@ -48,6 +49,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   logout: () => {
+    const { user } = get()
+    if (user) clearSessionOnLogout(user.id)
     clearAuth()
     set({ user: null, token: null, error: null })
   },

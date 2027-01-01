@@ -60,6 +60,8 @@ npx tsx apps/web/src/lib/api.test.ts                 # prints "api: semua tes lu
 npx tsx apps/web/src/lib/config.test.ts              # prints "config: semua tes lulus"; throws on failure
 npx tsx apps/web/src/lib/packages.test.ts            # prints "packages: semua tes lulus"; throws on failure
 npx tsx apps/web/src/lib/cart.test.ts                # prints "cart: semua tes lulus"; throws on failure
+npx tsx apps/web/src/lib/checkout.test.ts            # prints "checkout: semua tes lulus"; throws on failure
+npx tsx apps/web/src/lib/pos-session.test.ts         # prints "pos-session: semua tes lulus"; throws on failure
 npx tsx apps/web/src/lib/purchase-lines.test.ts      # prints "purchase-lines: semua tes lulus"; throws on failure
 npx tsx apps/web/src/lib/receipt.test.ts             # prints "receipt: semua tes lulus"; throws on failure
 npx tsx apps/web/src/lib/closing-cash.test.ts        # prints "closing-cash: semua tes lulus"; throws on failure

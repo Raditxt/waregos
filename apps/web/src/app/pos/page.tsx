@@ -3,14 +3,18 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { AxiosError } from 'axios'
 import { api, getErrorMessage } from '@/lib/api'
+import { useAuthStore } from '@/lib/store'
 import { formatRupiah, formatNumber, parseNumber } from '@/lib/format'
 import { newUuid } from '@/lib/uuid'
 import {
-  addLine, applyPriceChanges, cartFingerprint, cartTotal, changeQuantity, isLineBelowCost, lineKey,
+  addLine, applyCosts, applyPriceChanges, cartFingerprint, cartTotal, changeQuantity, isLineBelowCost, lineKey,
   lineLabel, lineTotal, removeLine, saleOptions, toSaleItems,
   type CartLine, type CartResult, type PriceChange, type SaleProduct,
 } from '@/lib/cart'
+import { CHECKOUT_TIMEOUT_MS, submitSale } from '@/lib/checkout'
+import { loadPosSession, savePosSession, type PaymentMethod } from '@/lib/pos-session'
 import { receiptLine, type ReceiptItem } from '@/lib/receipt'
+import type { TransactionDto, UserDto } from '@waregos/types'
 import { MAX_TRANSACTION_ITEMS } from '@waregos/utils'
 import { toast } from 'sonner'
 import { format } from 'date-fns'
@@ -36,9 +40,8 @@ interface Receipt {
   paymentMethod: string
   customerName?: string
   createdAt: string
+  cancelled: boolean
 }
-
-type PaymentMethod = 'CASH' | 'DEBT'
 
 const PAYMENT_METHODS: {
   key: PaymentMethod
@@ -49,6 +52,20 @@ const PAYMENT_METHODS: {
   { key: 'CASH', label: 'Tunai', icon: Banknote, color: '#22c55e' },
   { key: 'DEBT', label: 'Hutang', icon: CreditCard, color: '#f59e0b' },
 ]
+
+// Modal diambil beberapa sekaligus, supaya keranjang besar tidak membanjiri API
+const COST_BATCH = 5
+
+const fetchCosts = async (productIds: string[]): Promise<Map<string, number | null>> => {
+  const costs = new Map<string, number | null>()
+  for (let i = 0; i < productIds.length; i += COST_BATCH) {
+    await Promise.all(productIds.slice(i, i + COST_BATCH).map(async (productId) => {
+      const res = await api.get(`/products/${productId}`)
+      costs.set(productId, res.data.data.buyPrice)
+    }))
+  }
+  return costs
+}
 
 // Daftar baris yang harganya berubah pada 409 PRICE_CHANGED; null untuk error lain
 const priceChangesFrom = (err: unknown): PriceChange[] | null => {
@@ -67,16 +84,31 @@ const findByBarcode = async (barcode: string): Promise<Product[]> => {
   }
 }
 
+// Keranjang disimpan per pengguna, jadi layar kasir menunggu penggunanya diketahui
 export default function PosPage() {
+  const user = useAuthStore((s) => s.user)
+  return user && <PosScreen key={user.id} user={user} />
+}
+
+function PosScreen({ user }: { user: UserDto }) {
+  const [saved] = useState(() => loadPosSession(user.id))
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<Product[]>([])
   const [searching, setSearching] = useState(false)
-  const [cart, setCart] = useState<CartLine[]>([])
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CASH')
-  const [paidAmount, setPaidAmount] = useState('')
-  const [customerName, setCustomerName] = useState('')
+  const [cart, setCart] = useState<CartLine[]>(saved?.cart ?? [])
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(saved?.paymentMethod ?? 'CASH')
+  const [paidAmount, setPaidAmount] = useState(saved?.paidAmount ?? '')
+  const [customerName, setCustomerName] = useState(saved?.customerName ?? '')
   const [customerSuggestions, setCustomerSuggestions] = useState<string[]>([])
   const [isCheckingOut, setIsCheckingOut] = useState(false)
+  // Pembayaran sudah dikirim tapi belum pasti tersimpan: keranjang dikunci, hanya bisa diulang
+  const [uncertain, setUncertain] = useState(saved?.uncertain ?? false)
+  // Produk di keranjang admin yang dipulihkan tanpa modal. Cek margin hanya ada di web,
+  // jadi admin belum bisa bayar sampai modalnya diambil ulang.
+  const [missingCosts, setMissingCosts] = useState(() =>
+    user.role === 'ADMIN' ? [...new Set(saved?.cart.map(l => l.productId))] : []
+  )
+  const [costError, setCostError] = useState<string | null>(null)
   const [receipt, setReceipt] = useState<Receipt | null>(null)
   const [lastSaved, setLastSaved] = useState<string | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -86,13 +118,15 @@ export default function PosPage() {
   // Hanya jawaban untuk pencarian terakhir yang ditampilkan
   const searchSeq = useRef(0)
 
-  const checkoutKeyRef = useRef<{ key: string; fingerprint: string } | null>(null)
+  const checkoutKeyRef = useRef(saved?.attempt ?? null)
 
   const totalAmount = cartTotal(cart)
   const paidAmountNum = Number(parseNumber(paidAmount))
   const change = paidAmountNum - totalAmount
   const isMarginViolation = cart.some(isLineBelowCost)
   const hasPriceChange = cart.some(i => i.previousPrice !== undefined)
+  const locked = isCheckingOut || uncertain
+  const waitingForCosts = missingCosts.length > 0 && !uncertain
 
   const searchOptions = searchResults.flatMap(p =>
     saleOptions(p, p.scannedPackageId).map(option => ({
@@ -101,6 +135,34 @@ export default function PosPage() {
       outOfStock: p.stock < option.qtyPerPackage,
     }))
   )
+
+  const saveSession = useCallback((isUncertain: boolean) => {
+    savePosSession(user.id, {
+      cart, paymentMethod, paidAmount, customerName,
+      attempt: checkoutKeyRef.current,
+      uncertain: isUncertain,
+    })
+  }, [user.id, cart, paymentMethod, paidAmount, customerName])
+
+  // Selama request berjalan hasilnya juga belum pasti: halaman bisa dimuat ulang di tengahnya
+  useEffect(() => saveSession(locked), [saveSession, locked])
+
+  useEffect(() => {
+    if (!waitingForCosts || costError) return
+    let stale = false
+    const load = async () => {
+      try {
+        const costs = await fetchCosts(missingCosts)
+        if (stale) return
+        setCart(prev => applyCosts(prev, costs))
+        setMissingCosts([])
+      } catch (err) {
+        if (!stale) setCostError(getErrorMessage(err))
+      }
+    }
+    load()
+    return () => { stale = true }
+  }, [waitingForCosts, missingCosts, costError])
 
   const searchProducts = useCallback(async (q: string) => {
     const seq = ++searchSeq.current
@@ -145,11 +207,22 @@ export default function PosPage() {
     return () => { if (customerTimer.current) clearTimeout(customerTimer.current) }
   }, [customerName, paymentMethod])
 
+  // Keranjang kosong = transaksi baru. Kunci lama tidak boleh terpakai untuk pembeli berikutnya
+  // yang kebetulan membeli barang yang sama.
+  const replaceCart = (next: CartLine[]) => {
+    setCart(next)
+    if (next.length > 0) return
+    checkoutKeyRef.current = null
+    setMissingCosts([])
+    setCostError(null)
+  }
+
   // Batas yang sama ditegakkan API; di sini supaya kasir tahu sebelum membayar
   const applyResult = (result: CartResult, line: CartLine): boolean => {
-    // Keranjang dikosongkan setelah pembayaran berhasil, jadi perubahan di tengahnya akan hilang
-    if (isCheckingOut) return false
-    setCart(result.cart)
+    // Perubahan di tengah pembayaran akan hilang, dan setelah hasil yang belum pasti
+    // akan menjadi transaksi kedua
+    if (locked) return false
+    replaceCart(result.cart)
     if (!result.error) return true
     toast.error(
       result.error === 'LIMIT'
@@ -171,8 +244,8 @@ export default function PosPage() {
   }
 
   const removeFromCart = (line: CartLine) => {
-    if (isCheckingOut) return
-    setCart(prev => removeLine(prev, lineKey(line)))
+    if (locked) return
+    replaceCart(removeLine(cart, lineKey(line)))
   }
 
   const handleSelectPaymentMethod = (method: PaymentMethod) => {
@@ -191,40 +264,55 @@ export default function PosPage() {
     return [...vals].filter(v => v >= total).sort((a, b) => a - b).slice(0, 4)
   }
 
-  const handleCheckout = async () => {
-    if (cart.length === 0) return
-    if (isMarginViolation) { toast.error('Ada produk dengan harga jual ≤ harga beli'); return }
+  const canPay = (): boolean => {
+    if (cart.length === 0 || waitingForCosts) return false
+    if (isMarginViolation) { toast.error('Ada produk dengan harga jual ≤ harga beli'); return false }
     if (paymentMethod === 'CASH' && paidAmountNum < totalAmount) {
       toast.error('Uang bayar kurang dari total')
-      return
+      return false
     }
     if (paymentMethod === 'DEBT' && !customerName.trim()) {
       toast.error('Nama pelanggan wajib diisi untuk transaksi hutang')
-      return
+      return false
     }
+    return true
+  }
 
-    setIsCheckingOut(true)
+  const handleCheckout = async () => {
+    // Kiriman ulang sudah lolos pemeriksaan saat pertama dibayar
+    if (!uncertain && !canPay()) return
+
     const fingerprint = JSON.stringify([
       paymentMethod,
       customerName.trim(),
       cartFingerprint(cart),
     ])
     let attempt = checkoutKeyRef.current
-    if (!attempt || attempt.fingerprint !== fingerprint) {
+    if (!attempt || (!uncertain && attempt.fingerprint !== fingerprint)) {
       attempt = { key: newUuid(), fingerprint }
       checkoutKeyRef.current = attempt
     }
+    const payload = {
+      items: toSaleItems(cart),
+      paymentMethod,
+      paidAmount: paymentMethod === 'CASH' ? paidAmountNum : 0,
+      customerName: paymentMethod === 'DEBT' ? customerName.trim() : undefined,
+      idempotencyKey: attempt.key,
+    }
 
-    try {
-      const res = await api.post('/transactions', {
-        items: toSaleItems(cart),
-        paymentMethod,
-        paidAmount: paymentMethod === 'CASH' ? paidAmountNum : 0,
-        customerName: paymentMethod === 'DEBT' ? customerName.trim() : undefined,
-        idempotencyKey: attempt.key,
-      })
+    setIsCheckingOut(true)
+    // Ditulis sebelum dikirim, tanpa menunggu render
+    saveSession(true)
+    const outcome = await submitSale(async () => {
+      const res = await api.post('/transactions', payload, { timeout: CHECKOUT_TIMEOUT_MS })
+      return res.data.data as TransactionDto
+    }, uncertain)
+    setIsCheckingOut(false)
+    setUncertain(outcome.kind === 'UNCERTAIN')
 
-      const trx = res.data.data
+    if (outcome.kind === 'SAVED') {
+      const trx = outcome.sale
+      const cancelled = trx.status === 'CANCELLED'
       setReceipt({
         invoiceNumber: trx.invoiceNumber,
         items: trx.items,
@@ -234,21 +322,25 @@ export default function PosPage() {
         paymentMethod: trx.paymentMethod,
         customerName: paymentMethod === 'DEBT' ? customerName : undefined,
         createdAt: trx.createdAt,
+        cancelled,
       })
-      setLastSaved(format(new Date(), 'HH:mm:ss'))
-      setCart([])
+      if (!cancelled) setLastSaved(format(new Date(), 'HH:mm:ss'))
+      replaceCart([])
       setPaidAmount('')
       setCustomerName('')
       setPaymentMethod('CASH')
-      checkoutKeyRef.current = null
-    } catch (err) {
-      // Harga berubah: perbarui dan tandai barisnya. Kasir yang menekan bayar lagi.
-      const changes = priceChangesFrom(err)
-      if (changes) setCart(prev => applyPriceChanges(prev, changes))
-      toast.error(getErrorMessage(err))
-    } finally {
-      setIsCheckingOut(false)
+      return
     }
+
+    // Harga berubah: perbarui dan tandai barisnya. Kasir yang menekan bayar lagi.
+    const changes = outcome.kind === 'REJECTED' ? priceChangesFrom(outcome.error) : null
+    if (changes) setCart(prev => applyPriceChanges(prev, changes))
+    const tooMany = outcome.error instanceof AxiosError && outcome.error.response?.status === 429
+    toast.error(
+      outcome.kind === 'UNCERTAIN' && tooMany
+        ? 'Server sedang sibuk. Tunggu sebentar, lalu tekan Coba lagi.'
+        : getErrorMessage(outcome.error)
+    )
   }
 
   return (
@@ -284,7 +376,8 @@ export default function PosPage() {
               placeholder="Cari produk atau scan barcode..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="flex-1 bg-transparent text-sm outline-none"
+              disabled={uncertain}
+              className="flex-1 bg-transparent text-sm outline-none disabled:opacity-60"
               style={{ color: 'var(--foreground)' }}
               autoFocus
             />
@@ -370,8 +463,9 @@ export default function PosPage() {
             </div>
             {cart.length > 0 && (
               <button
-                onClick={() => setCart([])}
-                className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg transition-colors"
+                onClick={() => replaceCart([])}
+                disabled={locked}
+                className="flex items-center gap-1 text-xs px-2 py-1 rounded-lg transition-colors disabled:opacity-40"
                 style={{ color: 'var(--error)' }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.background = 'var(--error-light)'
@@ -441,7 +535,8 @@ export default function PosPage() {
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           onClick={() => updateQty(item, -1)}
-                          className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
+                          disabled={locked}
+                          className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors disabled:opacity-40"
                           style={{ background: 'var(--muted)', color: 'var(--foreground)' }}
                           onMouseEnter={(e) => e.currentTarget.style.background = 'var(--border)'}
                           onMouseLeave={(e) => e.currentTarget.style.background = 'var(--muted)'}
@@ -456,7 +551,8 @@ export default function PosPage() {
                         </span>
                         <button
                           onClick={() => updateQty(item, 1)}
-                          className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
+                          disabled={locked}
+                          className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors disabled:opacity-40"
                           style={{ background: 'var(--muted)', color: 'var(--foreground)' }}
                           onMouseEnter={(e) => e.currentTarget.style.background = 'var(--border)'}
                           onMouseLeave={(e) => e.currentTarget.style.background = 'var(--muted)'}
@@ -473,7 +569,8 @@ export default function PosPage() {
 
                       <button
                         onClick={() => removeFromCart(item)}
-                        className="p-1.5 rounded-lg transition-colors shrink-0"
+                        disabled={locked}
+                        className="p-1.5 rounded-lg transition-colors shrink-0 disabled:opacity-40"
                         style={{ color: 'var(--muted-foreground)' }}
                         onMouseEnter={(e) => {
                           e.currentTarget.style.background = 'var(--error-light)'
@@ -532,7 +629,8 @@ export default function PosPage() {
                   <button
                     key={key}
                     onClick={() => handleSelectPaymentMethod(key)}
-                    className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-all"
+                    disabled={locked}
+                    className="disabled:opacity-60 flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-all"
                     style={{
                       background: isSelected ? `${color}18` : 'var(--muted)',
                       border: `1.5px solid ${isSelected ? color : 'transparent'}`,
@@ -570,6 +668,7 @@ export default function PosPage() {
                       const raw = e.target.value.replace(/\D/g, '')
                       setPaidAmount(raw ? formatNumber(raw) : '')
                     }}
+                    disabled={locked}
                     className="flex-1 bg-transparent text-sm font-bold outline-none"
                     style={{ color: 'var(--foreground)' }}
                   />
@@ -582,7 +681,8 @@ export default function PosPage() {
                     <button
                       key={v}
                       onClick={() => setPaidAmount(formatNumber(String(v)))}
-                      className="text-xs px-2.5 py-1.5 rounded-lg font-medium transition-all"
+                      disabled={locked}
+                      className="disabled:opacity-60 text-xs px-2.5 py-1.5 rounded-lg font-medium transition-all"
                       style={{
                         background: paidAmountNum === v ? 'var(--primary)' : 'var(--muted)',
                         color: paidAmountNum === v ? '#fff' : 'var(--foreground)',
@@ -635,12 +735,13 @@ export default function PosPage() {
                   placeholder="Bu Sari, Pak Budi..."
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
+                  disabled={locked}
                   className="flex-1 bg-transparent text-sm outline-none"
                   style={{ color: 'var(--foreground)' }}
                 />
               </div>
 
-              {customerSuggestions.length > 0 && (
+              {!locked && customerSuggestions.length > 0 && (
                 <div
                   className="absolute left-0 right-0 rounded-xl overflow-hidden z-10"
                   style={{
@@ -688,7 +789,29 @@ export default function PosPage() {
               ⚠️ Ada produk dengan harga jual ≤ harga beli
             </p>
           )}
-          {hasPriceChange && (
+          {uncertain && (
+            <p
+              role="alert"
+              className="text-sm font-semibold text-center mb-3 px-3 py-2.5 rounded-xl"
+              style={{ background: 'var(--error-light)', color: 'var(--error)' }}
+            >
+              Belum pasti tersimpan. Jangan input ulang, tekan Coba lagi.
+            </p>
+          )}
+          {waitingForCosts && !costError && (
+            <p className="text-xs text-center mb-2" style={{ color: 'var(--muted-foreground)' }}>
+              Memeriksa harga modal...
+            </p>
+          )}
+          {waitingForCosts && costError && (
+            <div role="alert" className="text-xs text-center mb-2" style={{ color: 'var(--error)' }}>
+              <p>Harga modal belum bisa diperiksa, jadi belum bisa bayar. {costError}</p>
+              <button onClick={() => setCostError(null)} className="mt-1 px-3 py-1.5 font-semibold underline">
+                Coba lagi
+              </button>
+            </div>
+          )}
+          {hasPriceChange && !uncertain && (
             <p className="text-xs text-center mb-2" style={{ color: 'var(--warning)' }}>
               Ada harga yang berubah. Periksa total, lalu bayar lagi.
             </p>
@@ -697,10 +820,13 @@ export default function PosPage() {
             onClick={handleCheckout}
             disabled={
               isCheckingOut ||
-              cart.length === 0 ||
-              isMarginViolation ||
-              (paymentMethod === 'CASH' && paidAmountNum < totalAmount) ||
-              (paymentMethod === 'DEBT' && !customerName.trim())
+              (!uncertain && (
+                cart.length === 0 ||
+                isMarginViolation ||
+                waitingForCosts ||
+                (paymentMethod === 'CASH' && paidAmountNum < totalAmount) ||
+                (paymentMethod === 'DEBT' && !customerName.trim())
+              ))
             }
             className="w-full py-3.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all"
             style={{
@@ -715,7 +841,7 @@ export default function PosPage() {
               ? <Loader2 className="w-4 h-4 animate-spin" />
               : <CheckCircle2 className="w-4 h-4" />
             }
-            {isCheckingOut ? 'Memproses...' : 'Bayar Sekarang'}
+            {isCheckingOut ? 'Memproses...' : uncertain ? 'Coba lagi' : 'Bayar Sekarang'}
           </button>
         </div>
       </div>
@@ -733,16 +859,26 @@ export default function PosPage() {
           >
             <div
               className="px-6 py-5 text-center"
-              style={{ background: 'linear-gradient(135deg, #f97316, #f59e0b)' }}
+              style={{ background: receipt.cancelled ? '#b91c1c' : 'linear-gradient(135deg, #f97316, #f59e0b)' }}
             >
               <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-2">
-                <CheckCircle2 className="w-5 h-5 text-white" />
+                {receipt.cancelled
+                  ? <AlertCircle className="w-5 h-5 text-white" />
+                  : <CheckCircle2 className="w-5 h-5 text-white" />}
               </div>
-              <p className="text-white font-bold text-lg">Transaksi Berhasil!</p>
+              <p className="text-white font-bold text-lg">
+                {receipt.cancelled ? 'Nota ini sudah dibatalkan' : 'Transaksi Berhasil!'}
+              </p>
               <p className="text-white/80 text-xs mt-1 font-mono">{receipt.invoiceNumber}</p>
             </div>
 
             <div className="px-6 py-4 space-y-3">
+              {receipt.cancelled && (
+                <p className="text-sm" style={{ color: 'var(--foreground)' }}>
+                  Penjualan ini sempat tersimpan, lalu dibatalkan admin, jadi tidak dihitung.
+                  Kalau barangnya tetap dibeli, input lagi sebagai transaksi baru.
+                </p>
+              )}
               <div className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--muted-foreground)' }}>
                 <Clock className="w-3 h-3" />
                 {format(new Date(receipt.createdAt), 'd MMM yyyy, HH:mm:ss', { locale: id })}

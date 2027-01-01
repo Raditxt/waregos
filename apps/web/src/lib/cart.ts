@@ -144,6 +144,13 @@ export function applyPriceChanges(cart: CartLine[], changes: PriceChange[]): Car
   })
 }
 
+// Modal per produk, diambil ulang dari API untuk keranjang yang dipulihkan
+export const applyCosts = (cart: CartLine[], costs: Map<string, number | null>): CartLine[] =>
+  cart.map((l) => {
+    const buyPrice = costs.get(l.productId)
+    return buyPrice === undefined ? l : { ...l, buyPrice }
+  })
+
 export const toSaleItems = (cart: CartLine[]) =>
   cart.map((l) => ({
     productId: l.productId,
