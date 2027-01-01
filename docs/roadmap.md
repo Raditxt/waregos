@@ -62,7 +62,7 @@ The PM granted an exception to the 24 Dec freeze: packages (ADR 0009) must be li
 | 27 Dec | Cancel a sale from the web (admin only; the API already supports it) (**done, merged and live 27 Dec**, PR #72) · closing time label WIB → WITA (**done, merged 27 Dec**, PR #74) | `.scratch/v1-polish/` 07 |
 | 28 Dec | Cash debt payments counted in the closing cash (**done and live 28 Dec**, ADR 0010) · Tutup Buku saves the cash count (**done and live 28 Dec**, ADR 0011; saving a count in production is still to be tried in the final test on 30 Dec) · API release before the web merge (**done**: production API at `6bf70e1`, PR #76, then web PR #77) | `.scratch/v1-polish/` 08 |
 | 29 Dec | Web 09: purchase and opening stock per package (**done, merged and live 29 Dec**, PR #79) · backup, Ubuntu updates, server restart (**done 29 Dec**) | `.scratch/kemasan-harga/` 09 |
-| 30 Dec | "Server unreachable" message with retry, POS cart kept · CSP check in production · final test of all features, including the first saved Tutup Buku in production · **v1.0.0 + FEATURE FREEZE** | `.scratch/v1-polish/` 01 (part) |
+| 30 Dec | "Server unreachable" message with retry, POS cart kept (**built 1 Jan** on `feat/web-server-mati`, tested locally, not merged yet) · CSP check in production · final test of all features, including the first saved Tutup Buku in production · **v1.0.0 + FEATURE FREEZE** | `.scratch/v1-polish/` 01 (part) |
 | 31 Dec | Enter packages with Ibu, count physical stock, opening stock (Saldo Awal, per package or base unit); best sellers first | `.scratch/kemasan-harga/` 14 |
 | 1 Jan | Normal use of v1.0.0 at the shop; parallel run starts (until about 11 Jan) | — |
 
@@ -72,6 +72,8 @@ The PM granted an exception to the 24 Dec freeze: packages (ADR 0009) must be li
 - VM-15: retire Railway and Supabase.
 - Theme + shop identity (G1-03, G1-04), starting with a grilling (about 1 h). No date yet.
 - 11 Jan: friendlier CRUD (G1-05), starting with a grilling (about 1 h). G1-01 was closed on 21 Dec (product save 197–477 ms in production).
+- **Before cashiers start recording debt:** idempotency key for debts, repayments, purchases, opening stock and stock adjustments (`.scratch/v1-polish/` 09; migration and API first). Browsers can resend a POST by themselves, so one click can save twice.
+- No date yet: the API can reject a repeated payment whose sale was already saved (`.scratch/v1-polish/` 15). The web works around it.
 - 13 Jan: write-off loss report (`.scratch/v1-polish/` 03).
 - Web error pages, the rest (404, 403), after the parallel run (`.scratch/v1-polish/` 01).
 - No date yet: purchase form on a phone held sideways (`.scratch/v1-polish/` 14), stock helper text (`.scratch/kemasan-harga/` 12), auto-logout after 15 minutes (`.scratch/v1-polish/` 06), camera barcode scan (G1-02), product website and demo (`.scratch/jualan/` 01, 02).

@@ -64,6 +64,8 @@ Closing counts every repayment as cash, including transfers.
 
 A repayment cannot exceed the outstanding debt. Use **Catat Hutang** only for debt that did not come from a POS sale. A credit sale in the POS is recorded automatically, and entering it again would double the debt.
 
+**If an error appears when you save,** the repayment may already be recorded. Do not press the button again yet. Select the customer and look for it in the history. A customer who has now paid in full disappears from the list. Save again only if it is not there. If you are not sure, ask the admin. Do the same for **Catat Hutang**.
+
 **If a repayment was entered incorrectly,** it cannot be cancelled. Write down the customer, the time, the wrong amount and the correct amount, and tell the admin **the same day**, before closing. Do not correct it yourself. The admin follows [Correcting a debt repayment](#correcting-a-debt-repayment).
 
 ### Daily closing
@@ -154,6 +156,8 @@ Open **Pembelian** and choose the right button:
 Enter the quantity and purchase price **per chosen unit**, as on the supplier's note. For 2 cartons of 24 at Rp50,000 each, choose `Dus isi 24`, then enter 2 at Rp50,000. The form shows `= 48 pcs` and a total of Rp100,000, and works out the cost per piece itself.
 
 Changing **Satuan** clears the purchase price, so choose the unit first. If the carton is not in the list, add the package in **Produk** first with **Bisa dibeli** selected, or enter the base unit: 48 pieces with the price per piece.
+
+**If an error appears when you save,** the purchase or opening stock may already be recorded. Before you save again, open **Pembelian** in a new tab and look for it at the top of the list by time and total. Save again only if it is not there. Saving twice adds the stock twice.
 
 **Saved purchases cannot be edited or deleted**, so check them against the supplier's note first. Correct mistakes as described below.
 

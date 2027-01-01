@@ -33,9 +33,12 @@ Semua teks dalam Bahasa Indonesia. Tetap client-only (tanpa server component ata
 
 - [ ] `npm run build` menghasilkan `apps/web/out/404.html`; path ngawur di build statis lokal menampilkan halaman 404.
 - [ ] Kasir yang membuka halaman khusus admin melihat state 403 dengan tombol ke POS; tidak ada data modal di Network.
-- [ ] Dengan API dimatikan: login, POS dan dashboard menampilkan pesan "server tidak bisa dihubungi" + coba lagi;
+- [x] Dengan API dimatikan: login, POS dan dashboard menampilkan pesan "server tidak bisa dihubungi" + coba lagi;
       keranjang POS tetap utuh, dan checkout ulang setelah API hidup tidak membuat transaksi ganda.
 - [ ] `cd apps/web; npx tsc --noEmit` lulus.
 
 ## Comments
 - 2026-12-09: dijadwalkan Rab 23 Des, sebelum feature freeze 24 Des (sempat pindah ke 5 Jan karena jadwal VM-12 s.d. VM-14 bergeser). Tukar slot dengan tema + identitas toko (G1-03/04), yang pindah ke 5 Jan. Alasan: MAJOR, dan Ibu mulai memakai aplikasi sendiri 26 Des, jadi saat API mati harus ada pesan yang jelas.
+- 2027-01-01: bagian 3 (API tidak terjangkau) selesai di branch `feat/web-server-mati`, belum di-merge. Diuji di lokal
+  dengan API dimatikan dan balasan yang diputus setelah tersimpan: satu transaksi, stok berkurang sekali. 404 dan 403
+  belum dikerjakan. Lanjutannya: tiket 09 (kunci idempotency lain) dan 15 (API menolak penjualan yang sudah tersimpan).
