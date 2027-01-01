@@ -6,8 +6,13 @@ export const api = axios.create({
   baseURL: API_URL,
 })
 
+export const READ_TIMEOUT_MS = 10_000
+
 // Interceptor: tambahkan token ke setiap request
 api.interceptors.request.use((config) => {
+  // Hanya GET. Request tulis yang belum punya kunci idempotensi (pembelian, hutang) bisa
+  // tercatat dua kali kalau diulang setelah timeout.
+  if (config.method === 'get' && !config.timeout) config.timeout = READ_TIMEOUT_MS
   if (typeof window !== 'undefined') {
     const token = localStorage.getItem('waregos_token')
     if (token) {
@@ -33,10 +38,24 @@ const ERROR_MESSAGES: Record<string, string> = {
   CONFLICT: 'Data sudah ada, gunakan nama/username yang berbeda.',
 }
 
+export const SERVER_UNREACHABLE_MESSAGE = 'Server tidak bisa dihubungi. Cek internet, lalu coba lagi.'
+
+/**
+ * Tidak ada jawaban dari API: jaringan putus, timeout, atau error gateway (502/503/504).
+ * Untuk request tulis ini berarti "belum tahu", bukan "gagal": server mungkin sudah menyimpan.
+ */
+export function isServerUnreachable(error: unknown): boolean {
+  if (!(error instanceof AxiosError) || error.code === AxiosError.ERR_CANCELED) return false
+  const status = error.response?.status
+  return status === undefined || status === 502 || status === 503 || status === 504
+}
+
 /**
  * Menerjemahkan error dari API atau error umum menjadi pesan dalam Bahasa Indonesia
  */
 export function getErrorMessage(error: unknown): string {
+  if (isServerUnreachable(error)) return SERVER_UNREACHABLE_MESSAGE
+
   if (error instanceof AxiosError) {
     const data = error.response?.data
     const status = error.response?.status
@@ -60,7 +79,6 @@ export function getErrorMessage(error: unknown): string {
       case 409: return 'Data sudah ada.'
       case 429: return 'Terlalu banyak permintaan. Coba lagi sebentar.'
       case 500: return 'Terjadi gangguan pada server. Coba lagi dalam beberapa detik.'
-      case 503: return 'Server sedang tidak tersedia. Pastikan sistem berjalan.'
       default: return 'Terjadi kesalahan. Silakan coba lagi.'
     }
   }

@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { UserDto } from '@waregos/types'
 import axios from 'axios'
+import { getErrorMessage, READ_TIMEOUT_MS } from './api'
 import { API_URL } from './config'
 
 interface AuthState {
@@ -71,7 +72,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       const res = await axios.post(`${API_URL}/auth/login`, {
         username,
         password,
-      })
+      }, { timeout: READ_TIMEOUT_MS })
       const { accessToken, user } = res.data.data as {
         accessToken: string
         user: UserDto
@@ -81,10 +82,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       set({ user, token: accessToken, isLoading: false, error: null })
       return true
     } catch (err: unknown) {
-      const message = axios.isAxiosError(err)
-        ? err.response?.data?.message ?? 'Login gagal'
-        : 'Terjadi kesalahan'
-      set({ isLoading: false, error: message })
+      set({ isLoading: false, error: getErrorMessage(err) })
       return false
     }
   },

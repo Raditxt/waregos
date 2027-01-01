@@ -56,6 +56,7 @@ npx tsx apps/api/src/modules/products/products.schema.test.ts  # prints "product
 npx tsx apps/api/src/modules/reports/reports.service.test.ts  # prints "reports-closing: semua tes lulus"; throws on failure
 npx tsx apps/api/src/modules/transactions/transactions.route.test.ts  # prints "transactions-cancel: semua tes lulus"; throws on failure
 npx tsx packages/utils/src/moving-average-cost.test.ts  # prints "moving-average-cost: semua tes lulus"; throws on failure
+npx tsx apps/web/src/lib/api.test.ts                 # prints "api: semua tes lulus"; throws on failure
 npx tsx apps/web/src/lib/config.test.ts              # prints "config: semua tes lulus"; throws on failure
 npx tsx apps/web/src/lib/packages.test.ts            # prints "packages: semua tes lulus"; throws on failure
 npx tsx apps/web/src/lib/cart.test.ts                # prints "cart: semua tes lulus"; throws on failure
