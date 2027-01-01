@@ -131,12 +131,16 @@ function PosScreen({ user }: { user: UserDto }) {
   const hasPriceChange = cart.some(i => i.previousPrice !== undefined)
   const locked = isCheckingOut || uncertain
   const waitingForCosts = missingCosts.length > 0 && !uncertain
+  const missingPayment =
+    paymentMethod === 'CASH'
+      ? (change < 0 ? `Uang diterima kurang ${formatRupiah(-change)}` : null)
+      : (customerName.trim() === '' ? 'Isi nama pelanggan' : null)
   // Kiriman ulang sudah lolos pemeriksaan saat pertama dibayar
   const canPay = uncertain || (
     cart.length > 0 &&
     !isMarginViolation &&
     !waitingForCosts &&
-    (paymentMethod === 'CASH' ? paidAmountNum >= totalAmount : customerName.trim() !== '')
+    missingPayment === null
   )
 
   // Disembunyikan begitu kata kuncinya berubah
@@ -846,16 +850,19 @@ function PosScreen({ user }: { user: UserDto }) {
               Ada harga yang berubah. Periksa total, lalu bayar lagi.
             </p>
           )}
+          {cart.length > 0 && !canPay && missingPayment && (
+            <p className="text-xs text-center mb-2" style={{ color: 'var(--muted-foreground)' }}>
+              {missingPayment}
+            </p>
+          )}
           <button
             onClick={handleCheckout}
             disabled={isCheckingOut || !canPay}
             className="w-full py-3.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all"
             style={{
-              background: cart.length === 0 || isMarginViolation
-                ? 'var(--muted)'
-                : 'linear-gradient(135deg, #f97316, #f59e0b)',
-              color: cart.length === 0 || isMarginViolation ? 'var(--muted-foreground)' : '#fff',
-              cursor: cart.length === 0 ? 'not-allowed' : 'pointer',
+              background: canPay ? 'linear-gradient(135deg, #f97316, #f59e0b)' : 'var(--muted)',
+              color: canPay ? '#fff' : 'var(--muted-foreground)',
+              cursor: canPay ? 'pointer' : 'not-allowed',
             }}
           >
             {isCheckingOut
