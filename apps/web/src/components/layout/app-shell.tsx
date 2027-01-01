@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { useAuthStore } from '@/lib/store'
-import { API_ORIGIN } from '@/lib/config'
+import { SERVER_UNREACHABLE_MESSAGE } from '@/lib/api'
+import { checkServer, useServerStatus, watchServer } from '@/lib/server-status'
 import { Sidebar } from './sidebar'
 import { Menu, X } from 'lucide-react'
 
@@ -24,8 +25,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
 
   // ── Server status ──
-  const [serverStatus, setServerStatus] = useState<'checking' | 'online' | 'offline'>('checking')
-  const [showBanner, setShowBanner] = useState(false)
+  const serverOnline = useServerStatus((s) => s.online)
+  const [showRecovered, setShowRecovered] = useState(false)
 
   const clearHoverTimer = useCallback(() => {
     if (hoverTimer.current) {
@@ -68,25 +69,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     closeMobile()
   }, [pathname])
 
-  // Health check server
   useEffect(() => {
-    const checkServer = async () => {
-      try {
-        await fetch(`${API_ORIGIN}/health`)
-
-        const wasOffline = sessionStorage.getItem('server_was_offline')
-        if (wasOffline) {
-          setShowBanner(true)
-          sessionStorage.removeItem('server_was_offline')
-          setTimeout(() => setShowBanner(false), 5000)
-        }
-        setServerStatus('online')
-      } catch {
-        setServerStatus('offline')
-        sessionStorage.setItem('server_was_offline', 'true')
+    let hideTimer: ReturnType<typeof setTimeout> | undefined
+    const stop = watchServer(checkServer, (online) => {
+      const recovered = online && !useServerStatus.getState().online
+      useServerStatus.setState({ online })
+      if (recovered) {
+        setShowRecovered(true)
+        hideTimer = setTimeout(() => setShowRecovered(false), 8000)
+      } else if (!online) {
+        clearTimeout(hideTimer)
+        setShowRecovered(false)
       }
+    })
+    return () => {
+      stop()
+      clearTimeout(hideTimer)
     }
-    checkServer()
   }, [])
 
   // Toggle pin: sidebar tetap terbuka walau mouse keluar
@@ -221,24 +220,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        {showBanner && (
+        {showRecovered && (
           <div
             className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
-            style={{ background: '#22c55e', color: '#ffffff' }}
+            role="status"
+            style={{ background: '#15803d', color: '#ffffff' }}
           >
-            <span>✅ Sistem kembali normal. Semua transaksi aman tersimpan.</span>
-            <button onClick={() => setShowBanner(false)} aria-label="Tutup notifikasi">
+            {/* Server pulih tidak berarti pembayaran yang terputus sudah tersimpan */}
+            <span>
+              Server sudah terhubung lagi. Kalau ada pembayaran yang belum pasti, buka Kasir / POS
+              lalu tekan Coba lagi.
+            </span>
+            <button onClick={() => setShowRecovered(false)} aria-label="Tutup notifikasi">
               <X className="w-4 h-4" />
             </button>
           </div>
         )}
 
-        {serverStatus === 'offline' && (
+        {!serverOnline && (
           <div
+            role="alert"
             className="px-4 py-2.5 text-sm text-center"
-            style={{ background: '#ef4444', color: '#ffffff' }}
+            style={{ background: '#b91c1c', color: '#ffffff' }}
           >
-            ⚠️ Server tidak dapat dijangkau. Periksa koneksi atau hubungi admin.
+            {SERVER_UNREACHABLE_MESSAGE}
           </div>
         )}
 

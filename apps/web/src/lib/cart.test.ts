@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { MAX_TRANSACTION_ITEMS } from '@waregos/utils'
 import {
-  addLine, applyPriceChanges, cartFingerprint, cartTotal, changeQuantity, isLineBelowCost, lineKey,
+  addLine, applyCosts, applyPriceChanges, cartFingerprint, cartTotal, changeQuantity, isLineBelowCost, lineKey,
   lineLabel, lineTotal, removeLine, saleOptions, toSaleItems,
 } from './cart'
 import type { CartLine, SaleProduct } from './cart'
@@ -105,5 +105,12 @@ assert.equal(cartFingerprint(mixed), cartFingerprint([...mixed].reverse()))
 assert.notEqual(cartFingerprint(mixed), cartFingerprint(repriced))
 assert.notEqual(cartFingerprint([pcs]), cartFingerprint([{ ...box5, sellPrice: pcs.sellPrice }]))
 assert.notEqual(cartFingerprint(mixed), cartFingerprint(add(mixed, pcs)))
+
+// Modal yang diambil ulang setelah muat ulang halaman: cek margin hidup lagi.
+const restored = mixed.map((l) => ({ ...l, buyPrice: null }))
+assert.equal(restored.some(isLineBelowCost), false)
+assert.deepEqual(applyCosts(restored, new Map([['obat', 1_800]])), mixed)
+assert.equal(applyCosts(restored, new Map([['obat', 2_500]])).some(isLineBelowCost), true)
+assert.deepEqual(applyCosts(mixed, new Map([['lain', 1]])), mixed)
 
 console.log('cart: semua tes lulus')

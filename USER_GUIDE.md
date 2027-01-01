@@ -32,11 +32,13 @@ Cashiers never see purchase prices or profit per product.
 2. Enter your username and password, then press **Masuk**. The eye icon shows the password as you type.
 3. On a phone, open the menu with the three-line button at the top left.
 
-A cashier stays signed in for up to 7 days, an admin for up to 12 hours. On a shared device, sign out with the exit icon beside your name at the bottom of the menu.
+A cashier stays signed in for up to 7 days, an admin for up to 12 hours. On a shared device, always sign out before someone else takes over, with the exit icon beside your name at the bottom of the menu. Otherwise the next person may see your cart, and their sales may be recorded under the wrong name.
 
 **Forgotten password:** an admin sets a new one from the **Users** menu. After five sign-in attempts within a minute, wait one minute before trying again.
 
 ## Cashier guide
+
+**Use one tab for Kasir / POS.** Do not open it in a second tab and do not duplicate the tab. Each tab keeps its own cart, so the same sale could be saved twice.
 
 ### Cash sale
 
@@ -63,6 +65,8 @@ A cashier stays signed in for up to 7 days, an admin for up to 12 hours. On a sh
 Closing counts every repayment as cash, including transfers.
 
 A repayment cannot exceed the outstanding debt. Use **Catat Hutang** only for debt that did not come from a POS sale. A credit sale in the POS is recorded automatically, and entering it again would double the debt.
+
+**If an error appears when you save,** the repayment may already be recorded. Do not press the button again yet. Select the customer and look for it in the history. A customer who has now paid in full disappears from the list. Save again only if it is not there. If you are not sure, ask the admin. Do the same for **Catat Hutang**.
 
 **If a repayment was entered incorrectly,** it cannot be cancelled. Write down the customer, the time, the wrong amount and the correct amount, and tell the admin **the same day**, before closing. Do not correct it yourself. The admin follows [Correcting a debt repayment](#correcting-a-debt-repayment).
 
@@ -110,9 +114,10 @@ Rp 500.000 equals the system, so the result is **Kas sesuai!**
 |---|---|
 | **Habis** or **Stok kurang** | The system has too little stock. If the goods are on the shelf, tell the admin so the stock can be corrected |
 | **Ada harga yang berubah** | A price was updated. Check the new total with the customer, then press **Bayar Sekarang** again |
-| **Uang bayar kurang dari total** | The money received is less than the total. Check the amount |
+| **Bayar Sekarang** cannot be pressed | The cart is empty, or something is still missing. Read the message above the button, for example the money received is less than the total or the customer's name is missing |
 | **Sesi kamu sudah habis** | Sign in again |
-| **Server tidak dapat dijangkau** | Follow the [Emergency Guide](EMERGENCY_GUIDE.md) |
+| **Belum pasti tersimpan** in **Kasir / POS** | The connection failed during payment and the cart is locked. Do not enter the sale again. Press **Coba lagi** and follow the [Emergency Guide](EMERGENCY_GUIDE.md#2-if-the-connection-fails-during-payment) |
+| **Server tidak bisa dihubungi** | The red bar at the top goes away by itself when the server is back. Until then, follow the [Emergency Guide](EMERGENCY_GUIDE.md) |
 
 ### If you make a mistake
 
@@ -153,6 +158,8 @@ Open **Pembelian** and choose the right button:
 Enter the quantity and purchase price **per chosen unit**, as on the supplier's note. For 2 cartons of 24 at Rp50,000 each, choose `Dus isi 24`, then enter 2 at Rp50,000. The form shows `= 48 pcs` and a total of Rp100,000, and works out the cost per piece itself.
 
 Changing **Satuan** clears the purchase price, so choose the unit first. If the carton is not in the list, add the package in **Produk** first with **Bisa dibeli** selected, or enter the base unit: 48 pieces with the price per piece.
+
+**If an error appears when you save,** the purchase or opening stock may already be recorded. Before you save again, open **Pembelian** in a new tab and look for it at the top of the list by time and total. Save again only if it is not there. Saving twice adds the stock twice.
 
 **Saved purchases cannot be edited or deleted**, so check them against the supplier's note first. Correct mistakes as described below.
 
