@@ -1,9 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { api } from '@/lib/api'
+import { api, getErrorMessage } from '@/lib/api'
 import { useAuthStore } from '@/lib/store'
-import { toast } from 'sonner'
 import {
   TrendingUp, ShoppingCart, Package, DollarSign,
   Loader2, AlertTriangle, BarChart3, ArrowUpRight,
@@ -63,6 +62,7 @@ export default function DashboardPage() {
   const [deadStock, setDeadStock] = useState<DeadStockProduct[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   const fetchData = async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true)
@@ -81,8 +81,9 @@ export default function DashboardPage() {
       setExpiring(expiringRes.data.data ?? [])
       setDeadStock(deadRes?.data.data ?? [])
       setMonthly(monthlyRes?.data.data.daily ?? [])
-    } catch {
-      toast.error('Gagal memuat dashboard')
+      setLoadError(null)
+    } catch (err) {
+      setLoadError(getErrorMessage(err))
     } finally {
       setLoading(false)
       setRefreshing(false)
@@ -90,10 +91,12 @@ export default function DashboardPage() {
   }
 
   useEffect(() => {
+    // Yang dimuat tergantung peran, jadi tunggu penggunanya diketahui
+    if (!user) return
     const init = async () => { await fetchData() }
     init()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAdmin])
+  }, [user?.id, isAdmin])
 
   if (loading) {
     return (
@@ -108,10 +111,30 @@ export default function DashboardPage() {
     )
   }
 
+  // Tanpa data, angka nol akan terbaca sebagai "belum ada penjualan"
+  if (!summary) {
+    return (
+      <div role="alert" className="flex items-center justify-center min-h-[60vh]">
+        <div className="flex flex-col items-center gap-4 text-center">
+          <AlertTriangle className="w-8 h-8" style={{ color: 'var(--error)' }} />
+          <p className="text-sm" style={{ color: 'var(--foreground)' }}>{loadError}</p>
+          <button
+            onClick={() => fetchData()}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold"
+            style={{ background: 'var(--muted)', color: 'var(--foreground)', border: '1px solid var(--border)' }}
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Coba lagi
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   const summaryCards = [
     {
       label: 'Transaksi Hari Ini',
-      value: `${summary?.totalTransactions ?? 0}`,
+      value: `${summary.totalTransactions}`,
       sub: 'transaksi',
       icon: ShoppingCart,
       color: '#3b82f6',
@@ -119,7 +142,7 @@ export default function DashboardPage() {
     },
     {
       label: 'Omzet Hari Ini',
-      value: formatRupiah(summary?.totalRevenue ?? 0),
+      value: formatRupiah(summary.totalRevenue),
       sub: 'pendapatan',
       icon: DollarSign,
       color: '#22c55e',
@@ -127,7 +150,7 @@ export default function DashboardPage() {
     },
     {
       label: 'Profit Hari Ini',
-      value: formatRupiah(summary?.totalProfit ?? 0),
+      value: formatRupiah(summary.totalProfit),
       sub: 'keuntungan bersih',
       icon: TrendingUp,
       color: '#f97316',
@@ -135,7 +158,7 @@ export default function DashboardPage() {
     },
     {
       label: 'Item Terjual',
-      value: `${summary?.totalItemsSold ?? 0}`,
+      value: `${summary.totalItemsSold}`,
       sub: 'item hari ini',
       icon: Package,
       color: '#a855f7',
@@ -179,6 +202,16 @@ export default function DashboardPage() {
           Refresh
         </button>
       </div>
+
+      {loadError && (
+        <p
+          role="alert"
+          className="rounded-xl px-4 py-3 text-sm"
+          style={{ background: 'var(--error-light)', color: 'var(--error)' }}
+        >
+          Angka di bawah belum diperbarui. {loadError}
+        </p>
+      )}
 
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
         {summaryCards.map(({ label, value, sub, icon: Icon, color, bg }) => (
