@@ -79,8 +79,10 @@ const findByBarcode = async (barcode: string): Promise<Product[]> => {
     const res = await api.get(`/products/barcode/${encodeURIComponent(barcode)}`)
     const { product, package: pkg } = res.data.data
     return [{ ...product, scannedPackageId: pkg?.id }]
-  } catch {
-    return []
+  } catch (err) {
+    // Hanya 404 yang berarti produknya tidak ada
+    if (err instanceof AxiosError && err.response?.status === 404) return []
+    throw err
   }
 }
 
@@ -95,6 +97,8 @@ function PosScreen({ user }: { user: UserDto }) {
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<Product[]>([])
   const [searching, setSearching] = useState(false)
+  // Pencarian tanpa hasil: kata kuncinya, dan error kalau gagal (null = memang tidak ada)
+  const [emptySearch, setEmptySearch] = useState<{ query: string; error: string | null } | null>(null)
   const [cart, setCart] = useState<CartLine[]>(saved?.cart ?? [])
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(saved?.paymentMethod ?? 'CASH')
   const [paidAmount, setPaidAmount] = useState(saved?.paidAmount ?? '')
@@ -127,6 +131,9 @@ function PosScreen({ user }: { user: UserDto }) {
   const hasPriceChange = cart.some(i => i.previousPrice !== undefined)
   const locked = isCheckingOut || uncertain
   const waitingForCosts = missingCosts.length > 0 && !uncertain
+
+  // Disembunyikan begitu kata kuncinya berubah
+  const searchNotice = emptySearch?.query === searchQuery ? emptySearch : null
 
   const searchOptions = searchResults.flatMap(p =>
     saleOptions(p, p.scannedPackageId).map(option => ({
@@ -166,6 +173,7 @@ function PosScreen({ user }: { user: UserDto }) {
 
   const searchProducts = useCallback(async (q: string) => {
     const seq = ++searchSeq.current
+    setEmptySearch(null)
     if (!q.trim()) {
       setSearchResults([])
       setSearching(false)
@@ -176,15 +184,21 @@ function PosScreen({ user }: { user: UserDto }) {
       const res = await api.get('/products', { params: { search: q, limit: 8 } })
       let found: Product[] = res.data.data ?? []
       if (found.length === 0) found = await findByBarcode(q.trim())
-      if (seq === searchSeq.current) setSearchResults(found)
-    } catch {
-      if (seq === searchSeq.current) setSearchResults([])
+      if (seq !== searchSeq.current) return
+      setSearchResults(found)
+      if (found.length === 0) setEmptySearch({ query: q, error: null })
+    } catch (err) {
+      if (seq !== searchSeq.current) return
+      setSearchResults([])
+      setEmptySearch({ query: q, error: getErrorMessage(err) })
     } finally {
       if (seq === searchSeq.current) setSearching(false)
     }
   }, [])
 
   useEffect(() => {
+    // Jawaban untuk kata kunci sebelumnya dibuang sejak kata kuncinya berubah, tidak menunggu jeda
+    searchSeq.current++
     if (searchTimer.current) clearTimeout(searchTimer.current)
     searchTimer.current = setTimeout(() => searchProducts(searchQuery), 300)
     return () => { if (searchTimer.current) clearTimeout(searchTimer.current) }
@@ -387,6 +401,30 @@ function PosScreen({ user }: { user: UserDto }) {
               </button>
             )}
           </div>
+
+          {searchNotice && (
+            <div
+              role="status"
+              className="absolute top-full left-0 right-0 mt-1 rounded-xl z-20 flex items-center justify-between gap-3 px-4 py-3 text-sm"
+              style={{
+                background: 'var(--card)',
+                border: '1px solid var(--border)',
+                boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
+                color: searchNotice.error ? 'var(--error)' : 'var(--muted-foreground)',
+              }}
+            >
+              <span>{searchNotice.error ?? 'Produk tidak ditemukan'}</span>
+              {searchNotice.error && (
+                <button
+                  onClick={() => searchProducts(searchQuery)}
+                  className="shrink-0 px-3 py-1.5 rounded-lg font-semibold"
+                  style={{ background: 'var(--muted)', color: 'var(--foreground)' }}
+                >
+                  Coba lagi
+                </button>
+              )}
+            </div>
+          )}
 
           {searchResults.length > 0 && (
             <div
