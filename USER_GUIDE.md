@@ -32,11 +32,13 @@ Cashiers never see purchase prices or profit per product.
 2. Enter your username and password, then press **Masuk**. The eye icon shows the password as you type.
 3. On a phone, open the menu with the three-line button at the top left.
 
-A cashier stays signed in for up to 7 days, an admin for up to 12 hours. On a shared device, sign out with the exit icon beside your name at the bottom of the menu.
+A cashier stays signed in for up to 7 days, an admin for up to 12 hours. On a shared device, always sign out before someone else takes over, with the exit icon beside your name at the bottom of the menu. Otherwise the next person may see your cart, and their sales may be recorded under the wrong name.
 
 **Forgotten password:** an admin sets a new one from the **Users** menu. After five sign-in attempts within a minute, wait one minute before trying again.
 
 ## Cashier guide
+
+**Use one tab for Kasir / POS.** Do not open it in a second tab and do not duplicate the tab. Each tab keeps its own cart, so the same sale could be saved twice.
 
 ### Cash sale
 
