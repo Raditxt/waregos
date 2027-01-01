@@ -23,7 +23,7 @@ The sale may or may not have been saved. The screen then shows **Belum pasti ter
 3. When the connection returns, press **Coba lagi**. If the first attempt was saved, the system recognises it and does not create a second sale.
 4. Look at the result:
    - **Transaksi Berhasil!**: the sale is complete.
-   - The message is gone and **Bayar Sekarang** is back: the sale was not saved. Read the error, correct the cart, then pay again.
+   - The message is gone and **Bayar Sekarang** is back: the system refused the sale. This is **not proof** that it was not saved. Read the error. If you are not sure, ask the admin to look for the sale in **Daftar Nota** before you change the cart or pay again.
    - **Nota ini sudah dibatalkan**: the sale was saved, but the admin cancelled it. It does not count.
    - The message is still there: wait a moment and press **Coba lagi** again. If the login page appears, sign in with the same account; the sale is still waiting in **Kasir / POS**.
 

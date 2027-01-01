@@ -25,28 +25,36 @@ const run = async (uncertain: boolean, ...answers: (AxiosError | 'NOTA')[]) => {
 }
 
 const main = async () => {
-  // Bayar pertama: dikirim sekali saja, apa pun jawabannya.
+  // Bayar pertama: hanya penolakan isi transaksi yang dikonfirmasi dengan kiriman kedua.
   assert.deepEqual(await run(false, 'NOTA'), ['SAVED', 1])
   for (const err of [noReply, reply(502), reply(503), reply(504)]) {
     assert.deepEqual(await run(false, err), ['UNCERTAIN', 1])
   }
-  for (const status of [400, 401, 403, 404, 409, 422, 429, 500]) {
+  for (const status of [401, 403, 408, 429, 500]) {
     assert.deepEqual(await run(false, reply(status)), ['REJECTED', 1], String(status))
   }
 
-  // Coba lagi: penolakan pertama belum dipercaya. Server bisa membaca stok setelah kiriman
-  // pertama tersimpan, lalu membalas "stok tidak cukup" untuk penjualan yang sudah masuk.
-  assert.deepEqual(await run(true, 'NOTA'), ['SAVED', 1])
-  for (const status of [400, 404, 409, 422]) {
-    assert.deepEqual(await run(true, reply(status), 'NOTA'), ['SAVED', 2], String(status))
-    assert.deepEqual(await run(true, reply(status), reply(status)), ['REJECTED', 2], String(status))
+  // Bukan penolakan isi transaksi: tidak menjawab apakah penjualannya sudah tersimpan.
+  const undecided = [noReply, ...[401, 403, 408, 429, 500, 502, 503, 504].map(reply)]
+
+  // Penolakan pertama belum dipercaya, baik di bayar pertama maupun saat Coba lagi. Server bisa
+  // membaca stok setelah kiriman lain berkunci sama tersimpan (browser juga mengirim ulang
+  // sendiri), lalu membalas "stok tidak cukup" untuk penjualan yang sudah masuk.
+  for (const uncertain of [false, true]) {
+    for (const status of [400, 404, 409, 422]) {
+      const label = `${uncertain} ${status}`
+      assert.deepEqual(await run(uncertain, reply(status), 'NOTA'), ['SAVED', 2], label)
+      assert.deepEqual(await run(uncertain, reply(status), reply(status)), ['REJECTED', 2], label)
+      for (const err of undecided) {
+        assert.deepEqual(await run(uncertain, reply(status), err), ['UNCERTAIN', 2], label)
+      }
+    }
   }
 
-  // Bukan penolakan isi transaksi: tetap belum pasti, tanpa kiriman tambahan.
-  const undecided = [noReply, ...[401, 403, 408, 429, 500, 502, 503, 504].map(reply)]
+  // Coba lagi yang tidak terjawab: tetap belum pasti, tanpa kiriman tambahan.
+  assert.deepEqual(await run(true, 'NOTA'), ['SAVED', 1])
   for (const err of undecided) {
     assert.deepEqual(await run(true, err), ['UNCERTAIN', 1], String(err.response?.status))
-    assert.deepEqual(await run(true, reply(400), err), ['UNCERTAIN', 2], String(err.response?.status))
   }
 
   // Yang dilaporkan adalah jawaban terakhir.

@@ -16,9 +16,10 @@ const isSaleRejection = (error: unknown): boolean =>
 /**
  * Mengirim satu penjualan. `uncertain` = kiriman sebelumnya belum pasti tersimpan.
  *
- * Saat mengulang, penolakan pertama belum bisa dipercaya: API mencari kunci dulu, baru membaca
- * stok. Kalau kiriman lama tersimpan di antara keduanya, jawabannya "stok tidak cukup" padahal
- * penjualannya masuk. Kiriman sekali lagi pasti menemukan kunci itu.
+ * Penolakan pertama belum bisa dipercaya: API mencari kunci dulu, baru membaca stok. Kalau kiriman
+ * lain berkunci sama tersimpan di antara keduanya, jawabannya "stok tidak cukup" padahal
+ * penjualannya masuk. Kiriman sekali lagi pasti menemukan kunci itu. Ini juga berlaku di bayar
+ * pertama, karena browser bisa mengirim ulang POST sendiri saat koneksi putus.
  */
 export async function submitSale<T>(
   send: () => Promise<T>,
@@ -27,8 +28,9 @@ export async function submitSale<T>(
   try {
     return { kind: 'SAVED', sale: await send() }
   } catch (error) {
-    if (!uncertain) return { kind: isServerUnreachable(error) ? 'UNCERTAIN' : 'REJECTED', error }
-    if (!isSaleRejection(error)) return { kind: 'UNCERTAIN', error }
+    if (!isSaleRejection(error)) {
+      return { kind: uncertain || isServerUnreachable(error) ? 'UNCERTAIN' : 'REJECTED', error }
+    }
   }
   try {
     return { kind: 'SAVED', sale: await send() }

@@ -112,9 +112,9 @@ Rp 500.000 equals the system, so the result is **Kas sesuai!**
 |---|---|
 | **Habis** or **Stok kurang** | The system has too little stock. If the goods are on the shelf, tell the admin so the stock can be corrected |
 | **Ada harga yang berubah** | A price was updated. Check the new total with the customer, then press **Bayar Sekarang** again |
-| **Uang bayar kurang dari total** | The money received is less than the total. Check the amount |
+| **Bayar Sekarang** cannot be pressed | The cart is empty, the money received is less than the total, or the customer's name is missing for a credit sale |
 | **Sesi kamu sudah habis** | Sign in again |
-| **Belum pasti tersimpan** | The connection failed during payment and the cart is locked. Do not enter the sale again. Press **Coba lagi** and follow the [Emergency Guide](EMERGENCY_GUIDE.md#2-if-the-connection-fails-during-payment) |
+| **Belum pasti tersimpan** in **Kasir / POS** | The connection failed during payment and the cart is locked. Do not enter the sale again. Press **Coba lagi** and follow the [Emergency Guide](EMERGENCY_GUIDE.md#2-if-the-connection-fails-during-payment) |
 | **Server tidak bisa dihubungi** | The red bar at the top goes away by itself when the server is back. Until then, follow the [Emergency Guide](EMERGENCY_GUIDE.md) |
 
 ### If you make a mistake

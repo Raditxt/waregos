@@ -131,6 +131,13 @@ function PosScreen({ user }: { user: UserDto }) {
   const hasPriceChange = cart.some(i => i.previousPrice !== undefined)
   const locked = isCheckingOut || uncertain
   const waitingForCosts = missingCosts.length > 0 && !uncertain
+  // Kiriman ulang sudah lolos pemeriksaan saat pertama dibayar
+  const canPay = uncertain || (
+    cart.length > 0 &&
+    !isMarginViolation &&
+    !waitingForCosts &&
+    (paymentMethod === 'CASH' ? paidAmountNum >= totalAmount : customerName.trim() !== '')
+  )
 
   // Disembunyikan begitu kata kuncinya berubah
   const searchNotice = emptySearch?.query === searchQuery ? emptySearch : null
@@ -278,23 +285,8 @@ function PosScreen({ user }: { user: UserDto }) {
     return [...vals].filter(v => v >= total).sort((a, b) => a - b).slice(0, 4)
   }
 
-  const canPay = (): boolean => {
-    if (cart.length === 0 || waitingForCosts) return false
-    if (isMarginViolation) { toast.error('Ada produk dengan harga jual ≤ harga beli'); return false }
-    if (paymentMethod === 'CASH' && paidAmountNum < totalAmount) {
-      toast.error('Uang bayar kurang dari total')
-      return false
-    }
-    if (paymentMethod === 'DEBT' && !customerName.trim()) {
-      toast.error('Nama pelanggan wajib diisi untuk transaksi hutang')
-      return false
-    }
-    return true
-  }
-
   const handleCheckout = async () => {
-    // Kiriman ulang sudah lolos pemeriksaan saat pertama dibayar
-    if (!uncertain && !canPay()) return
+    if (!canPay) return
 
     const fingerprint = JSON.stringify([
       paymentMethod,
@@ -856,16 +848,7 @@ function PosScreen({ user }: { user: UserDto }) {
           )}
           <button
             onClick={handleCheckout}
-            disabled={
-              isCheckingOut ||
-              (!uncertain && (
-                cart.length === 0 ||
-                isMarginViolation ||
-                waitingForCosts ||
-                (paymentMethod === 'CASH' && paidAmountNum < totalAmount) ||
-                (paymentMethod === 'DEBT' && !customerName.trim())
-              ))
-            }
+            disabled={isCheckingOut || !canPay}
             className="w-full py-3.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all"
             style={{
               background: cart.length === 0 || isMarginViolation
