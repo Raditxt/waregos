@@ -113,7 +113,7 @@ Rp 500.000 equals the system, so the result is **Kas sesuai!**
 | **Uang bayar kurang dari total** | The money received is less than the total. Check the amount |
 | **Sesi kamu sudah habis** | Sign in again |
 | **Belum pasti tersimpan** | The connection failed during payment and the cart is locked. Do not enter the sale again. Press **Coba lagi** and follow the [Emergency Guide](EMERGENCY_GUIDE.md#2-if-the-connection-fails-during-payment) |
-| **Server tidak dapat dijangkau** | Follow the [Emergency Guide](EMERGENCY_GUIDE.md) |
+| **Server tidak bisa dihubungi** | The red bar at the top goes away by itself when the server is back. Until then, follow the [Emergency Guide](EMERGENCY_GUIDE.md) |
 
 ### If you make a mistake
 
